@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>MCPro</title>
+<style>
+:root {
+  --paper: #fafbfc; --card: #fff; --ink: #14213d; --soft: #52607a; --line: #d5dce8;
+  --folder: #ffc43d; --folder-dark: #d99a0b; --safe: #1f7a5c; --click: #d7263d; --sky: #e8f0fa;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0f1a30; --card: #172440; --ink: #eef2fa; --soft: #a9b6cf; --line: #2d3d60;
+          --safe: #5fd3ab; --click: #ff6b7d; --sky: #1e2e50; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.55 "Segoe UI", system-ui, sans-serif; }
+h1, h2, .brand, .num { font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 20px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { font-size: 1.5rem; font-weight: 700; }
+button { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 18px; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--folder-dark); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: default; }
+button.main { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
+.lang { display: flex; gap: 4px; }
+.lang button { padding: 4px 12px; font-size: .9rem; }
+.lang button[aria-pressed=true] { background: var(--folder); border-color: var(--folder); color: #14213d; font-weight: 700; }
+h1 { font-size: clamp(1.9rem, 4.5vw, 3rem); line-height: 1.1; margin: 28px 0 8px; max-width: 18ch; }
+.lead { color: var(--soft); margin: 0 0 24px; max-width: 58ch; }
+.layout { display: grid; grid-template-columns: 220px 1fr; gap: 28px; align-items: start; }
+nav ol { list-style: none; margin: 0; padding: 0; }
+nav button { width: 100%; text-align: left; display: flex; gap: 12px; align-items: center; border: 0; background: none; padding: 10px 6px; color: var(--soft); }
+.num { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 700; }
+nav button[aria-current=step] { color: var(--ink); font-weight: 700; }
+nav button[aria-current=step] .num { background: var(--folder); border-color: var(--folder); color: #14213d; }
+nav button.done .num { background: var(--safe); border-color: var(--safe); color: var(--paper); }
+main { background: var(--card); border: 2px solid var(--line); border-radius: 18px; overflow: hidden; }
+.picture { background: var(--sky); padding: 20px; min-height: 270px; display: grid; place-items: center; }
+.picture svg { width: min(100%, 520px); height: auto; }
+.body { padding: 24px; }
+h2 { margin: 0 0 8px; font-size: 1.6rem; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+.choice { text-align: left; }
+.choice[aria-pressed=true] { border-color: var(--folder-dark); background: var(--sky); }
+.choice strong { display: block; }
+.choice span { color: var(--soft); font-size: .9rem; }
+.check { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.check input { width: 22px; height: 22px; margin-top: 3px; accent-color: var(--safe); }
+.never { color: var(--safe); font-weight: 700; }
+.see { border-left: 6px solid var(--safe); background: var(--sky); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+details { margin: 12px 0; } summary { cursor: pointer; font-weight: 600; }
+.controls { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.window { width: min(100%, 460px); background: var(--card); border: 2px solid var(--line); border-radius: 12px; overflow: hidden; }
+.bar { padding: 6px 12px; border-bottom: 2px solid var(--line); font-size: .85rem; color: var(--soft); }
+.rows { padding: 14px; display: grid; gap: 8px; min-height: 168px; align-content: center; }
+.row { border: 2px solid var(--line); border-radius: 8px; padding: 8px 12px; color: var(--soft); }
+.row.here { border: 3px solid var(--click); color: var(--ink); font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.row.here::after { content: attr(data-tag); color: var(--click); white-space: nowrap; }
+.dots { display: flex; gap: 6px; margin: 0 0 8px; }
+.dots i { width: 28px; height: 6px; border-radius: 3px; background: var(--line); }
+.dots i.on { background: var(--click); }
+.note { color: var(--soft); font-size: .85rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .row.here { animation: pulse 1.6s ease-in-out 3; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px #d7263d33; } }
+}
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  nav ol { display: flex; justify-content: space-between; }
+  nav button span:last-child { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="brand">MCPro</span>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="en">English</button><button data-lang="pt">Português</button>
+    </div>
+  </header>
+  <h1 id="title"></h1>
+  <p class="lead" id="lead"></p>
+  <div class="layout">
+    <nav><ol id="path"></ol></nav>
+    <main>
+      <div class="picture" id="picture"></div>
+      <div class="body">
+        <div id="content" aria-live="polite"></div>
+        <div class="controls"><button id="back"></button><button id="next" class="main"></button></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="build.js"></script>
+<script>
+const TEXT = {
+  en: {
+    title: 'Let Claude read one folder. Only that one.',
+    lead: 'Four steps, no coding. Then you just ask Claude about your files.',
+    steps: ['Choose', 'Allow', 'Download', 'Install and ask'],
+    back: 'Back', next: 'Next', restart: 'Start over',
+    see: 'You should see', stuck: 'Stuck here?',
+    h1: 'What should Claude look at?',
+    p1: 'Pick one. You will point to the exact folder or file later, inside Claude.',
+    folder: ['A folder', 'PDF, Word, spreadsheets, photos and more'],
+    base: ['A database', 'One SQLite file, ending in .db or .sqlite'],
+    see1: 'Your choice highlighted in yellow.',
+    stuck1: 'Not sure? Choose "A folder". It is what most people need.',
+    h2: 'What may Claude do there?',
+    never: 'It can never change, delete or send your files.',
+    read: 'Whatever Claude reads becomes part of your conversation with it.',
+    folderDo: ['See the list of files', 'Open and read a file', 'Search by subject'],
+    baseDo: ['See which tables exist', 'Look up what is in the tables'],
+    see2: 'At least one box ticked.', stuck2: 'Leave them all ticked. That is the usual choice.',
+    none: 'Tick at least one box to continue.',
+    h3: 'Download your file',
+    p3: 'It is one small file, ending in .mcpb. It tells Claude what you allowed.',
+    download: 'Download the file',
+    soon: 'Test version. Claude asks for the folder or file while installing.',
+    done: 'Downloaded. Look for it in your Downloads folder.', failed: 'Could not build the file. Reload the page and try again.',
+    see3: 'The file in your Downloads folder.', stuck3: 'Press Ctrl and J in your browser to see your downloads.',
+    h4: 'Install it, then ask',
+    click: 'Click', of: 'of', here: '◀ click', type: '◀ type', prev: 'Previous click', nxt: 'Next click',
+    drawing: 'These are drawings. Your Claude may look a little different.',
+    stuck4: 'Take a photo of your screen and send it to whoever gave you this page.',
+    clicks: [
+      ['Open the Claude app. Then press Ctrl and comma to open Settings.', 'Claude', ['New chat', 'Settings']],
+      ['Open Extensions.', 'Settings', ['General', 'Extensions']],
+      ['Open Advanced settings.', 'Extensions', ['Your extensions', 'Advanced settings']],
+      ['Choose Install Extension, then pick the file you downloaded.', 'Advanced settings', ['Install Extension…']],
+      ['Claude asks which folder. Pick it, then confirm.', 'Install MCPro', ['Choose folder…', 'Install']],
+      ['Open a new chat and ask.', 'New chat', ['What is in my folder?']],
+    ],
+  },
+  pt: {
+    title: 'Deixe o Claude ler uma pasta. Só ela.',
+    lead: 'Quatro passos, sem programar. Depois é só perguntar ao Claude sobre os seus arquivos.',
+    steps: ['Escolher', 'Permitir', 'Baixar', 'Instalar e perguntar'],
+    back: 'Voltar', next: 'Continuar', restart: 'Começar de novo',
+    see: 'Você deve ver', stuck: 'Travou aqui?',
+    h1: 'O que o Claude vai olhar?',
+    p1: 'Escolha um. A pasta ou o arquivo exato você aponta depois, dentro do Claude.',
+    folder: ['Uma pasta', 'PDF, Word, planilhas, fotos e mais'],
+    base: ['Um banco de dados', 'Um arquivo SQLite, terminado em .db ou .sqlite'],
+    see1: 'A sua escolha marcada em amarelo.',
+    stuck1: 'Na dúvida, escolha "Uma pasta". É o que a maioria precisa.',
+    h2: 'O que o Claude pode fazer ali?',
+    never: 'Ele nunca muda, apaga ou envia os seus arquivos.',
+    read: 'O que o Claude ler passa a fazer parte da conversa com ele.',
+    folderDo: ['Ver a lista dos arquivos', 'Abrir e ler um arquivo', 'Procurar por assunto'],
+    baseDo: ['Ver quais tabelas existem', 'Consultar o que está nas tabelas'],
+    see2: 'Pelo menos um item marcado.', stuck2: 'Deixe todos marcados. É a escolha comum.',
+    none: 'Marque pelo menos um item para continuar.',
+    h3: 'Baixe o seu arquivo',
+    p3: 'É um arquivo pequeno, terminado em .mcpb. Ele diz ao Claude o que você permitiu.',
+    download: 'Baixar o arquivo',
+    soon: 'Versão de teste. O Claude pergunta a pasta ou o arquivo durante a instalação.',
+    done: 'Baixado. Procure na pasta Downloads.', failed: 'Não consegui montar o arquivo. Recarregue a página e tente de novo.',
+    see3: 'O arquivo na pasta Downloads.', stuck3: 'Aperte Ctrl e J no navegador para ver os downloads.',
+    h4: 'Instale e pergunte',
+    click: 'Clique', of: 'de', here: '◀ clique', type: '◀ escreva', prev: 'Clique anterior', nxt: 'Próximo clique',
+    drawing: 'São desenhos. O seu Claude pode ter aparência um pouco diferente.',
+    stuck4: 'Tire uma foto da tela e mande para quem te passou esta página.',
+    clicks: [
+      ['Abra o aplicativo do Claude. Depois aperte Ctrl e vírgula para abrir as configurações.', 'Claude', ['Conversa nova', 'Settings (Configurações)']],
+      ['Entre em Extensões.', 'Configurações', ['General (Geral)', 'Extensions (Extensões)']],
+      ['Entre nas configurações avançadas.', 'Extensões', ['Suas extensões', 'Advanced settings (Avançadas)']],
+      ['Clique em Instalar extensão e escolha o arquivo baixado.', 'Avançadas', ['Install Extension… (Instalar)']],
+      ['O Claude pergunta qual pasta. Escolha e confirme.', 'Instalar MCPro', ['Escolher pasta…', 'Instalar']],
+      ['Abra uma conversa nova e pergunte.', 'Conversa nova', ['O que tem na minha pasta?']],
+    ],
+  },
+};
+// Para banco de dados, os dois últimos cliques falam em arquivo, não em pasta.
+const BASE_CLICKS = {
+  en: [['Claude asks which database file. Pick it, then confirm.', 'Install MCPro', ['Choose file…', 'Install']],
+       ['Open a new chat and ask.', 'New chat', ['What is in my database?']]],
+  pt: [['O Claude pergunta qual arquivo de banco de dados. Escolha e confirme.', 'Instalar MCPro', ['Escolher arquivo…', 'Instalar']],
+       ['Abra uma conversa nova e pergunte.', 'Conversa nova', ['O que tem no meu banco de dados?']]],
+};
+const clicks = () => state.kind === 'base'
+  ? [...TEXT[state.lang].clicks.slice(0, 4), ...BASE_CLICKS[state.lang]] : TEXT[state.lang].clicks;
+// Qual linha de cada janela desenhada recebe o clique.
+const TARGET = [1, 1, 1, 0, 0, 0];
+
+const state = {lang: 'en', step: 0, kind: 'folder', allowed: [true, true, true], click: 0};
+try { if (localStorage.getItem('lang') === 'pt') state.lang = 'pt'; } catch {}
+
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, ...children) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith('on')) e[k] = v; else if (v !== false) e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...children.filter(c => c !== null && c !== undefined));
+  return e;
+};
+
+// ---------- desenhos ----------
+const folderShape = (x, y, fill, extra = '') =>
+  `<g transform="translate(${x} ${y})" ${extra}><path d="M0 14a10 10 0 0 1 10-10h32l12 12h46a10 10 0 0 1 10 10v54a10 10 0 0 1-10 10H10a10 10 0 0 1-10-10z" fill="${fill}"/></g>`;
+const page = (x, y) =>
+  `<g transform="translate(${x} ${y})"><rect width="54" height="68" rx="6" fill="#fff" stroke="#14213d" stroke-width="3"/><path d="M10 18h34M10 30h34M10 42h22" stroke="#14213d" stroke-width="4" stroke-linecap="round"/></g>`;
+const cylinder = (x, y, fill) =>
+  `<g transform="translate(${x} ${y})" fill="${fill}" stroke="#14213d" stroke-width="3"><path d="M0 14v62c0 8 22 14 50 14s50-6 50-14V14"/><ellipse cx="50" cy="14" rx="50" ry="14"/><path d="M0 46c0 8 22 14 50 14s50-6 50-14" fill="none"/></g>`;
+const svg = inner => `<svg viewBox="0 0 520 230" aria-hidden="true">${inner}</svg>`;
+
+function drawing(step) {
+  const db = state.kind === 'base';
+  const chosen = (x, y) => db ? cylinder(x, y, '#ffc43d') : folderShape(x, y, '#ffc43d');
+  if (step === 0) return svg(
+    folderShape(30, 75, '#9aa7bd', 'opacity=".55"') + folderShape(390, 75, '#9aa7bd', 'opacity=".55"') +
+    `<circle cx="260" cy="115" r="100" fill="#fff" opacity=".65"/>` + chosen(205, 70));
+  if (step === 1) return svg(
+    chosen(60, 70) + page(230, 80) +
+    `<circle cx="400" cy="115" r="62" fill="#1f7a5c"/><path d="M370 116l22 22 40-44" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M180 115h34M300 115h24" stroke="#14213d" stroke-width="5" stroke-dasharray="2 10" stroke-linecap="round"/>`);
+  return svg(
+    `<rect x="120" y="150" width="280" height="56" rx="14" fill="#fff" stroke="#14213d" stroke-width="3"/>` +
+    page(233, 30) + `<path d="M260 112v44m-20-18l20 20 20-20" fill="none" stroke="#d7263d" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<text x="260" y="197" text-anchor="middle" font-size="22" font-family="Bahnschrift, sans-serif" fill="#14213d">mcpro-${db ? 'database' : 'folder'}.mcpb</text>`);
+}
+
+function windowDrawing(t) {
+  const [, title, rows] = clicks()[state.click];
+  return el('div', {class: 'window'}, el('div', {class: 'bar'}, title),
+    el('div', {class: 'rows'}, ...rows.map((r, i) => i === TARGET[state.click]
+      ? el('div', {class: 'row here', 'data-tag': state.click === 5 ? t.type : t.here}, r)
+      : el('div', {class: 'row'}, r))));
+}
+
+// ---------- passos ----------
+function help(t, seeText, stuckText) {
+  return [seeText ? el('div', {class: 'see'}, el('strong', {}, t.see + ': '), seeText) : null,
+          el('details', {}, el('summary', {}, t.stuck), el('p', {}, stuckText))];
+}
+
+function content(t) {
+  if (state.step === 0) return [el('h2', {}, t.h1), el('p', {}, t.p1),
+    el('div', {class: 'choices'}, ...['folder', 'base'].map(kind =>
+      el('button', {class: 'choice', 'aria-pressed': String(state.kind === kind),
+                    onclick: () => { state.kind = kind; state.allowed = [true, true, true]; render(); }},
+         el('strong', {}, t[kind][0]), el('span', {}, t[kind][1])))),
+    ...help(t, t.see1, t.stuck1)];
+  if (state.step === 1) return [el('h2', {}, t.h2),
+    ...t[state.kind + 'Do'].map((label, i) => el('label', {class: 'check'},
+      el('input', {type: 'checkbox', checked: state.allowed[i], onchange: e => { state.allowed[i] = e.target.checked; render(); }}), label)),
+    el('p', {class: 'never'}, t.never), el('p', {class: 'note'}, t.read),
+    anyAllowed(t) ? null : el('p', {role: 'alert'}, t.none),
+    ...help(t, t.see2, t.stuck2)];
+  if (state.step === 2) return [el('h2', {}, t.h3), el('p', {}, t.p3),
+    el('button', {class: 'main', disabled: !anyAllowed(t), onclick: download}, t.download), el('p', {class: 'note'}, t.soon),
+    el('p', {id: 'status', role: 'status'}),
+    ...help(t, t.see3, t.stuck3)];
+  return [el('h2', {}, t.h4),
+    el('div', {class: 'dots'}, ...t.clicks.map((_, i) => el('i', {class: i <= state.click ? 'on' : ''}))),
+    el('p', {}, el('strong', {}, `${t.click} ${state.click + 1} ${t.of} ${t.clicks.length}. `), clicks()[state.click][0]),
+    el('button', {disabled: state.click === 0, onclick: () => { state.click--; render(); }}, t.prev), ' ',
+    el('button', {class: 'main', disabled: state.click === t.clicks.length - 1, onclick: () => { state.click++; render(); }}, t.nxt),
+    el('p', {class: 'note'}, t.drawing),
+    ...help(t, null, t.stuck4)];
+}
+
+async function download() {
+  const t = TEXT[state.lang];
+  try {
+    const text = async file => {
+      const r = await fetch('pacote/' + file);
+      if (!r.ok) throw new Error(file);
+      return r.text();
+    };
+    const sources = {server: await text('server.py'),
+                     piece: await text(state.kind === 'base' ? 'peca_banco.py' : 'peca_pasta.py'), extras: {}};
+    if (state.kind !== 'base') for (const e of MCPro.EXTRAS) sources.extras[e] = await text(e + '.py');
+    const allowed = MCPro.PIECES[state.kind].filter((_, i) => state.allowed[i]);
+    const {filename, bytes} = MCPro.buildPackage(state.kind, allowed, state.lang, sources);
+    const url = URL.createObjectURL(new Blob([bytes], {type: 'application/octet-stream'}));
+    el('a', {href: url, download: filename}).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $('status').textContent = t.done;
+  } catch {
+    $('status').textContent = t.failed;
+  }
+}
+
+function anyAllowed(t) {
+  return t[state.kind + 'Do'].some((_, i) => state.allowed[i]);
+}
+
+function go(step) { state.step = step; state.click = 0; render(); }
+
+function render() {
+  const t = TEXT[state.lang];
+  document.documentElement.lang = state.lang === 'pt' ? 'pt-BR' : 'en';
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
+  $('title').textContent = t.title;
+  $('lead').textContent = t.lead;
+  const ready = anyAllowed(t);
+  $('path').replaceChildren(...t.steps.map((name, i) => el('li', {},
+    el('button', {'aria-current': i === state.step ? 'step' : false, class: i < state.step ? 'done' : '',
+                  'aria-label': name, disabled: i > 1 && !ready, onclick: () => go(i)},
+       el('span', {class: 'num'}, i < state.step ? '✓' : String(i + 1)), el('span', {}, name)))));
+  if (state.step === 3) $('picture').replaceChildren(windowDrawing(t));
+  else $('picture').innerHTML = drawing(state.step);   // só desenhos fixos, nada digitado
+  $('content').replaceChildren(...content(t).filter(Boolean));
+  $('back').textContent = t.back;
+  $('back').disabled = state.step === 0;
+  $('next').textContent = state.step === 3 ? t.restart : t.next;
+  $('next').disabled = state.step === 1 && !ready;
+}
+
+$('back').onclick = () => go(state.step - 1);
+$('next').onclick = () => go(state.step === 3 ? 0 : state.step + 1);
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+  state.lang = b.dataset.lang;
+  try { localStorage.setItem('lang', state.lang); } catch {}
+  render();
+});
+render();
+</script>
+</body>
+</html>

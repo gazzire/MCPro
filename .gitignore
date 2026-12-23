@@ -1,0 +1,21 @@
+# Chaves, senhas e dados pessoais
+.env
+.env.*
+*.key
+*.pem
+cofre/
+dados/
+*.db
+*.sqlite
+
+# Arquivos gerados
+__pycache__/
+.venv/
+*.mcpb
+*.log
+
+# Servidores gerados (levam caminhos do seu computador)
+servidores/
+
+# pacotes de um clique, publicados junto
+!instalador/pacotes/*.mcpb

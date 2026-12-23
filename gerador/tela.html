@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="pt-BR" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>MCPro</title>
+<style>
+  :root { color-scheme: light dark; --linha: #8886; --cor: #2563eb; }
+  body { font: 18px/1.6 system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 1.5rem; margin-bottom: 0; } h2 { font-size: 1.35rem; margin: 8px 0; }
+  .contador { opacity: .7; margin: 24px 0 0; }
+  input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border: 1px solid var(--linha); border-radius: 8px; }
+  button { font: inherit; padding: 10px 20px; border-radius: 8px; border: 1px solid var(--linha); cursor: pointer; margin: 12px 8px 0 0; }
+  button.principal { background: var(--cor); color: #fff; border-color: var(--cor); }
+  button:disabled { opacity: .45; cursor: default; }
+  .cartao { border: 1px solid var(--linha); border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+  .cartao label { font-weight: 600; }
+  .erro { color: #dc2626; font-weight: 600; } .ok { color: #16a34a; }
+  small { opacity: .75; display: block; font-size: .85em; }
+  .cartao, .erro, .ok { overflow-wrap: anywhere; }
+  summary { cursor: pointer; font-size: .85em; opacity: .75; }
+  .janela { border: 2px solid var(--linha); border-radius: 10px; overflow: hidden; margin: 8px 0; }
+  .barra { background: #8883; padding: 4px 12px; font-size: .8em; }
+  .tela { padding: 12px; min-height: 190px; display: flex; flex-direction: column; gap: 8px; }
+  .opcao { border: 2px solid var(--linha); border-radius: 8px; padding: 6px 12px; opacity: .55; }
+  .opcao.aqui { border-color: #dc2626; border-width: 3px; opacity: 1; font-weight: 700; }
+  .opcao.aqui::after { content: "  ◀ clique aqui"; color: #dc2626; }
+  .opcao.escreva.aqui::after { content: "  ◀ escreva aqui"; }
+</style>
+</head>
+<body>
+<h1>MCPro</h1>
+<p>Libere uma pasta ou um banco de dados para o Claude. Depois é só perguntar a ele.</p>
+
+<section id="passo1">
+  <p class="contador">Passo 1 de 4</p>
+  <h2>O que o Claude pode olhar?</h2>
+  <label><input type="radio" name="tipo" value="pasta" checked> Uma pasta com arquivos</label><br>
+  <label><input type="radio" name="tipo" value="banco"> Um banco de dados (arquivo SQLite, terminado em .db ou .sqlite)</label><br>
+  <button class="principal" id="escolher">Escolher</button>
+  <small>Ou cole aqui o endereço:</small>
+  <input type="text" id="caminho" aria-label="Endereço da pasta ou do banco de dados">
+  <button class="principal" id="ir2">Continuar</button>
+  <div id="salvas"></div>
+</section>
+
+<section id="passo2" hidden>
+  <p class="contador">Passo 2 de 4</p>
+  <h2>O que você quer fazer com isso?</h2>
+  <textarea id="descricao" rows="3" aria-label="O que você quer fazer" placeholder="Exemplo: quero procurar meus contratos e ler o que achar"></textarea>
+  <label><input type="checkbox" id="usar_claude"> Pedir ajuda ao Claude para entender o meu pedido</label>
+  <small>Marcado: o que você escreveu acima é enviado à Anthropic, a empresa do Claude. Seus arquivos não são enviados. Desmarcado: nada sai do computador.</small>
+  <button data-voltar="1">Voltar</button>
+  <button class="principal" id="propor">Continuar</button>
+</section>
+
+<section id="passo3" hidden>
+  <p class="contador">Passo 3 de 4</p>
+  <h2>O Claude vai poder:</h2>
+  <div id="itens"></div>
+  <p><strong>Ele nunca grava, apaga ou envia nada.</strong></p>
+  <small>O que o Claude ler passa a fazer parte da conversa com ele.</small>
+  <details><summary>Mudar o nome desta ligação</summary>
+    <input type="text" id="nome" aria-label="Nome desta ligação">
+  </details>
+  <button data-voltar="2">Voltar</button>
+  <button class="principal" id="gerar">Está certo, preparar</button>
+</section>
+
+<section id="passo4" hidden>
+  <p class="contador">Passo 4 de 4</p>
+  <div id="resultado"></div>
+  <button data-voltar="1">Voltar ao começo</button>
+</section>
+
+<p id="aviso" role="status"></p>
+
+<script>
+const $ = id => document.getElementById(id);
+const TITULOS = {listar: 'Ver a lista dos arquivos', ler: 'Abrir e ler um arquivo', buscar: 'Procurar por assunto',
+                 tabelas: 'Ver quais tabelas existem', consultar: 'Consultar tudo o que está nas tabelas'};
+const tipo = () => document.querySelector('input[name=tipo]:checked').value;
+
+function criar(tag, texto, classe) {
+  const e = document.createElement(tag);
+  if (texto) e.textContent = texto;      // textContent: texto nunca vira código
+  if (classe) e.className = classe;
+  return e;
+}
+
+function mostrar(numero) {
+  for (let n = 1; n <= 4; n++) $('passo' + n).hidden = n !== numero;
+  $('aviso').textContent = '';
+  window.scrollTo(0, 0);
+}
+
+function avisar(texto, erro) {
+  $('aviso').className = erro ? 'erro' : '';
+  $('aviso').textContent = texto;
+}
+
+async function chamar(caminho, dados, botao, espera) {
+  botao.disabled = true;
+  avisar(espera);
+  try {
+    const r = await fetch(caminho, {method: 'POST', headers: {'X-Token': '__TOKEN__'}, body: JSON.stringify(dados)});
+    const corpo = await r.json();
+    if (!r.ok) throw new Error(corpo.erro);
+    avisar('');
+    return corpo;
+  } catch (erro) {
+    avisar(erro.message, true);
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+// "C:\...\Meus Contratos" vira "meus-contratos"
+function nomeDaPasta(caminho) {
+  const ultima = caminho.replace(/["\\/]+$/, '').split(/[\\/]/).pop().replace(/\.(db|sqlite3?|db3)$/i, '');
+  const limpo = ultima.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 40);
+  return limpo.length > 1 ? limpo : 'minha-pasta';
+}
+
+document.querySelectorAll('[data-voltar]').forEach(b => b.onclick = () => mostrar(Number(b.dataset.voltar)));
+
+$('escolher').onclick = async () => {
+  const r = await chamar('/api/escolher', {tipo: tipo()}, $('escolher'), 'Abrindo a janela de escolha. Se não aparecer, olhe na barra de tarefas.');
+  if (r && r.caminho) $('caminho').value = r.caminho;
+};
+
+$('ir2').onclick = () => {
+  if (!$('caminho').value.trim()) return avisar('Escolha primeiro o que o Claude pode olhar.', true);
+  $('nome').value = nomeDaPasta($('caminho').value.trim());
+  mostrar(2);
+};
+
+function mostrarItens(funcoes) {
+  $('itens').replaceChildren(...funcoes.map(f => {
+    const cartao = criar('div', '', 'cartao');
+    const marcado = criar('input'); marcado.type = 'checkbox'; marcado.checked = true;
+    const rotulo = criar('label'); rotulo.append(marcado, ' ' + TITULOS[f.peca]);
+    const detalhes = criar('details');
+    const texto = criar('input'); texto.type = 'text'; texto.value = f.descricao; texto.setAttribute('aria-label', 'Explicação');
+    detalhes.append(criar('summary', 'Mudar a explicação que o Claude recebe'), texto);
+    cartao.append(rotulo, detalhes);
+    cartao.funcao = () => marcado.checked ? {peca: f.peca, nome: f.nome, descricao: texto.value} : null;
+    return cartao;
+  }));
+  mostrar(3);
+}
+
+$('propor').onclick = async () => {
+  const r = await chamar('/api/propor', {tipo: tipo(), descricao: $('descricao').value, usar_claude: $('usar_claude').checked},
+                         $('propor'), 'Entendendo o seu pedido…');
+  if (r) mostrarItens(r.funcoes);
+};
+
+// O exemplo só pede o que a pessoa deixou marcado.
+function exemplo(pecas) {
+  if (pecas.includes('consultar')) return 'O que tem no meu banco de dados? Faça um resumo.';
+  if (pecas.includes('tabelas')) return 'Quais tabelas tem no meu banco de dados?';
+  if (pecas.includes('buscar')) return 'Procure na minha pasta o que fala de aluguel.';
+  if (pecas.includes('listar')) return 'Quais arquivos tem na minha pasta?';
+  return 'Leia o arquivo da minha pasta chamado... (diga o nome)';
+}
+
+// Cada passo do guia: o que fazer, o título da janela desenhada e as opções.
+// Os nomes em inglês são os da documentação do Claude.
+function guia(nome, pecas) {
+  const passos = [
+    ['Abra o aplicativo do Claude no seu computador.', 'Barra de baixo do Windows', ['Iniciar', '*Claude', 'Pasta de arquivos']],
+    ['Abra as configurações. Se não achar, aperte as teclas Ctrl e vírgula ( , ).', 'Claude', ['Conversa nova', 'Suas conversas', '*Settings (Configurações)']],
+    ['Entre em Extensões.', 'Claude: configurações', ['General (Geral)', 'Account (Conta)', '*Extensions (Extensões)']],
+    ['Entre nas configurações avançadas.', 'Claude: extensões', ['Lista das extensões instaladas', '*Advanced settings (Configurações avançadas)']],
+    ['Peça para instalar uma extensão.', 'Claude: configurações avançadas', ['*Install Extension… (Instalar extensão)']],
+    ['Escolha o arquivo ' + nome + '.mcpb, que está na janela aberta pelo botão "Mostrar o arquivo".', 'Escolher arquivo', ['*' + nome + '.mcpb', 'Abrir']],
+    ['Confira o nome e confirme a instalação.', 'Claude: ' + nome, ['Cancelar', '*Install (Instalar)']],
+    ['Pronto. Abra uma conversa nova e faça um pedido.', 'Claude: conversa nova', ['~' + exemplo(pecas)]],
+  ];
+  const bloco = criar('div', '', 'cartao');
+  const corpo = criar('div');
+  const antes = criar('button', 'Anterior');
+  const depois = criar('button', 'Próximo', 'principal');
+  let atual = 0;
+  function desenhar() {
+    const [texto, titulo, opcoes] = passos[atual];
+    const janela = criar('div', '', 'janela');
+    const tela = criar('div', '', 'tela');
+    for (const o of opcoes) {
+      const classe = o[0] === '*' ? 'opcao aqui' : o[0] === '~' ? 'opcao aqui escreva' : 'opcao';
+      tela.append(criar('div', o.replace(/^[*~]/, ''), classe));
+    }
+    janela.append(criar('div', titulo, 'barra'), tela);
+    corpo.replaceChildren(criar('p', `Clique ${atual + 1} de ${passos.length}: ${texto}`), janela);
+    antes.disabled = atual === 0;
+    depois.disabled = atual === passos.length - 1;
+  }
+  antes.onclick = () => { atual--; desenhar(); };
+  depois.onclick = () => { atual++; desenhar(); };
+  desenhar();
+  bloco.append(corpo, antes, depois,
+    criar('small', 'São desenhos, não fotos: no seu Claude a aparência pode ser um pouco diferente.'));
+  return bloco;
+}
+
+function instalacao(nome, pecas) {
+  const bloco = criar('div');
+  const botao = criar('button', 'Mostrar o arquivo de instalação', 'principal');
+  const onde = criar('p', '', 'ok');
+  botao.onclick = async () => {
+    const r = await chamar('/api/instalar', {nome_servidor: nome}, botao, 'Abrindo a pasta…');
+    if (r) onde.textContent = 'Abriu uma janela com o arquivo ' + r.pacote;
+  };
+  bloco.append(botao, onde, criar('p', 'Depois, faça isto uma única vez:'), guia(nome, pecas));
+  return bloco;
+}
+
+function resultado(r, nome, pecas) {
+  const titulo = criar('h2', r.aprovado ? 'Pronto. Agora é instalar no Claude.' : 'Não deu certo.');
+  const testes = criar('details');
+  testes.open = !r.aprovado;
+  testes.append(criar('summary', r.aprovado ? 'Tudo foi testado. Ver os testes' : 'Ver o que falhou'),
+    ...r.resultados.map(t => criar('p', `${t.passou ? 'Passou' : 'Falhou'}: ${t.detalhe}`, t.passou ? 'ok' : 'erro')));
+  $('resultado').replaceChildren(titulo, testes, r.aprovado ? instalacao(nome, pecas) : criar('p', 'Nada foi preparado.'));
+  mostrar(4);
+  carregarSalvas();
+}
+
+$('gerar').onclick = async () => {
+  const funcoes = [...$('itens').children].map(c => c.funcao()).filter(Boolean);
+  if (!funcoes.length) return avisar('Marque pelo menos um item.', true);
+  const nome = $('nome').value;
+  const r = await chamar('/api/gerar', {tipo: tipo(), nome_servidor: nome, caminho: $('caminho').value, funcoes},
+                         $('gerar'), 'Preparando e testando. Leva alguns segundos…');
+  if (r) resultado(r, nome, funcoes.map(f => f.peca));
+};
+
+// Reabrir: volta ao passo 3 com o que foi aprovado antes.
+function reabrir(l) {
+  document.querySelector(`input[name=tipo][value=${l.tipo}]`).checked = true;
+  $('caminho').value = l.caminho;
+  $('nome').value = l.nome_servidor;
+  mostrarItens(l.funcoes);
+}
+
+async function conferir(l, botao, area) {
+  const r = await chamar('/api/conferir', {nome_servidor: l.nome_servidor}, botao, 'Testando de novo…');
+  if (!r) return;
+  if (r.certo) return area.replaceChildren(criar('p', 'Está funcionando neste computador.', 'ok'),
+    criar('small', 'Este teste não olha dentro do Claude. Se lá não responder, instale o arquivo outra vez.'));
+  const consertar = criar('button', 'Consertar', 'principal');
+  const novo = criar('input'); novo.type = 'text'; novo.setAttribute('aria-label', 'Novo endereço');
+  area.replaceChildren(criar('p', r.problema, 'erro'));
+  if (r.precisa_caminho) area.append(criar('small', 'Cole o endereço novo:'), novo);
+  area.append(consertar, criar('small', 'Nada muda até você clicar em Consertar.'));
+  consertar.onclick = async () => {
+    if (r.precisa_caminho && !novo.value.trim()) return avisar('Cole o endereço novo.', true);
+    const feito = await chamar('/api/consertar', {nome_servidor: l.nome_servidor, caminho: novo.value},
+                               consertar, 'Consertando e testando…');
+    if (!feito) return;
+    resultado(feito, l.nome_servidor, l.funcoes.map(f => f.peca));
+    if (feito.aprovado) $('resultado').prepend(criar('p', 'Consertado. Instale de novo no Claude, porque o que está lá ainda é o antigo.', 'erro'));
+  };
+}
+
+async function carregarSalvas() {
+  const r = await fetch('/api/salvas', {method: 'POST', headers: {'X-Token': '__TOKEN__'}, body: '{}'});
+  if (!r.ok) return;
+  const {ligacoes} = await r.json();
+  $('salvas').replaceChildren(...(ligacoes.length ? [criar('h2', 'O que você já liberou')] : []), ...ligacoes.map(l => {
+    const cartao = criar('div', '', 'cartao');
+    const area = criar('div');
+    const abrir = criar('button', 'Abrir');
+    const testar = criar('button', 'Testar de novo');
+    abrir.onclick = () => reabrir(l);
+    testar.onclick = () => conferir(l, testar, area);
+    cartao.append(criar('strong', l.nome_servidor), criar('small', l.caminho), abrir, testar, area);
+    return cartao;
+  }));
+}
+carregarSalvas();
+</script>
+</body>
+</html>

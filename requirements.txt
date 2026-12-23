@@ -1,0 +1,17 @@
+fastmcp==4.2.11
+pypdf>=6,<7
+python-docx>=1.2,<2
+pillow>=11
+olefile>=0.47
+striprtf>=0.0.26
+faster-whisper>=1.1
+av>=15,<17
+pypdfium2>=4,<6
+winrt-runtime>=3; sys_platform == 'win32'
+winrt-windows-foundation>=3; sys_platform == 'win32'
+winrt-windows-foundation-collections>=3; sys_platform == 'win32'
+winrt-windows-globalization>=3; sys_platform == 'win32'
+winrt-windows-graphics-imaging>=3; sys_platform == 'win32'
+winrt-windows-media-ocr>=3; sys_platform == 'win32'
+winrt-windows-storage-streams>=3; sys_platform == 'win32'
+lxml
