@@ -78,7 +78,11 @@ DATABASE, API, WEBSITE (if you ticked them)
 $ProgressPreference = 'SilentlyContinue'
 
 function Stop-Mcpro($msg) { Write-Host $msg -ForegroundColor Red; exit 1 }
-function Write-Passo($msg) { Write-Host "- $msg" }
+function Write-Passo($msg, $pct) {
+    if ($null -eq $pct) { Write-Host "- $msg"; return }
+    $cheio = [int]($pct / 5)
+    Write-Host ('[{0}{1}] {2,3}%  {3}' -f ('#' * $cheio), ('-' * (20 - $cheio)), $pct, $msg) -ForegroundColor Cyan
+}
 
 # 0. Escolher o que usar (antes de mexer em qualquer coisa)
 function Select-Itens {
@@ -298,7 +302,7 @@ if ($Desfazer) {
 $j = Read-Config   # confere antes de instalar qualquer coisa
 
 # 2. Gravar os arquivos do servidor
-Write-Passo (T 'Gravando os arquivos' 'Writing files')
+Write-Passo (T 'Gravando os arquivos' 'Writing files') 10
 $arquivos = @{
 __ARQUIVOS__
 }
@@ -315,7 +319,7 @@ foreach ($nome in $arquivos.Keys) {
 $uv = if ($uvClaude) { $uvClaude.FullName } else { (Get-Command uv -ErrorAction SilentlyContinue).Source }
 if (-not $uv) { $uv = Join-Path $Destino 'uv\uv.exe' }
 if (-not (Test-Path $uv)) {
-    Write-Passo (T 'Baixando o instalador do Python (uv)' 'Downloading the Python installer (uv)')
+    Write-Passo (T 'Baixando o instalador do Python (uv)' 'Downloading the Python installer (uv)') 20
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $arq = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'uv-aarch64-pc-windows-msvc.zip' } else { 'uv-x86_64-pc-windows-msvc.zip' }
     $url = "https://github.com/astral-sh/uv/releases/download/0.9.7/$arq"
@@ -329,7 +333,7 @@ if (-not (Test-Path $uv)) {
 }
 
 # 4. Preparar tudo agora, para o Claude abrir sem demora
-Write-Passo (T 'Preparando o Python, pode levar alguns minutos.' 'Setting up Python, it may take a few minutes.')
+Write-Passo (T 'Preparando o Python, pode levar alguns minutos.' 'Setting up Python, it may take a few minutes.') 30
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Destino 'python'
 $extras = @()
 if ($Usar -contains 'audio') { $extras += '--extra', 'audio' }
@@ -345,13 +349,13 @@ function Test-Instalacao {
     $LASTEXITCODE -eq 0
 }
 if (-not (Test-Instalacao)) {
-    Write-Passo (T 'Consertando uma instalação incompleta' 'Repairing an incomplete install')
+    Write-Passo (T 'Consertando uma instalação incompleta' 'Repairing an incomplete install') 70
     & $uv @sync --reinstall
     if (-not (Test-Instalacao)) { Stop-Mcpro (T 'A instalação ficou incompleta. Feche os programas que usam o MCPro e rode de novo.' 'Incomplete install. Close programs using MCPro and run again.') }
 }
 
 # 5. Ligar ao Claude só o que foi marcado
-Write-Passo (T 'Ligando ao Claude' 'Connecting to Claude')
+Write-Passo (T 'Ligando ao Claude' 'Connecting to Claude') 90
 
 # A senha vai cifrada pelo Windows para um arquivo; o Claude só recebe o caminho
 function New-Ligacao($pode, $alvo, $senha, $nomeSenha) {
@@ -396,6 +400,7 @@ foreach ($outro in @(
     Set-Outro $outro.nome $outro.arquivo $outro.lista $copia
 }
 
+Write-Passo (T 'Concluído' 'Finished') 100
 Write-Host ''
 Write-Host (T 'Pronto. No Claude, escreva: Use o mcpro para listar meus arquivos' 'Done. In Claude, type: Use mcpro to list my files') -ForegroundColor Green
 if ($Usar -contains 'pasta') {
