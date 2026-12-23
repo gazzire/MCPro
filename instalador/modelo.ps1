@@ -21,6 +21,12 @@ param(
     [switch]$Desfazer
 )
 $ErrorActionPreference = 'Stop'
+$anterior = $null
+$escolhas = Join-Path $Destino 'escolhas.json'
+if (Test-Path $escolhas) {
+    try { $anterior = Get-Content $escolhas -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $anterior = $null }
+}
+if (-not $Idioma -and $anterior.Idioma -in 'pt', 'en') { $Idioma = $anterior.Idioma }
 if (-not $Idioma) { $Idioma = if ((Get-UICulture).TwoLetterISOLanguageName -eq 'pt') { 'pt' } else { 'en' } }
 function T($pt, $en) { if ($script:Idioma -eq 'en') { $en } else { $pt } }
 $FRASES_PT = @'
@@ -107,9 +113,9 @@ function Select-Itens {
     $lingua.Items.AddRange(@('Português', 'English')); $lingua.SelectedIndex = [int]($Idioma -eq 'en')
     $null = Add-Item $lingua 420 26 120; $script:yy += 30
     $null = Add-Item (Set-Texto (New-Object Windows.Forms.Label -Property @{ Font = (New-Object Drawing.Font('Segoe UI', 12, [Drawing.FontStyle]::Bold)) }) 'O que o Claude vai poder ler?' 'What may Claude read?') 20 28; $script:yy += 30
-    $null = Add-Item (Set-Texto (New-Object Windows.Forms.Label -Property @{ ForeColor = 'DimGray' }) 'Marque só o que for usar. Ele só lê, nunca muda.' 'Tick only what you will use. It reads, never changes.') 20 24; $script:yy += 34
+    $null = Add-Item (Set-Texto (New-Object Windows.Forms.Label -Property @{ ForeColor = 'DimGray' }) $(if ($anterior) { 'Já instalado. Confira e clique em Atualizar. Senha em branco mantém a anterior.' } else { 'Marque só o que for usar. Ele só lê, nunca muda.' }) $(if ($anterior) { 'Already installed. Check and click Update. Blank password keeps the old one.' } else { 'Tick only what you will use. It reads, never changes.' })) 20 24; $script:yy += 34
 
-    $inicial = if ($Pasta) { $Pasta } else { Join-Path ([Environment]::GetFolderPath('Desktop')) 'MCPro' }
+    $inicial = if ($Pasta) { $Pasta } elseif ($anterior.Pasta) { $anterior.Pasta } else { Join-Path ([Environment]::GetFolderPath('Desktop')) 'MCPro' }
     $cPasta = Set-Texto (New-Object Windows.Forms.CheckBox -Property @{ Checked = $true }) 'Uma pasta: documentos, planilhas, fotos' 'A folder: documents, spreadsheets, photos'
     $null = Add-Item $cPasta 20 26; $script:yy += 28
     $tPasta = New-Object Windows.Forms.TextBox -Property @{ Text = $inicial }
@@ -125,6 +131,7 @@ function Select-Itens {
     $cAudio = Set-Texto (New-Object Windows.Forms.CheckBox) 'Também áudio e vídeo (baixa cerca de 500 MB)' 'Also audio and video (downloads about 500 MB)'
     $null = Add-Item $cAudio 40 26 500; $script:yy += 40
 
+    if ($anterior) { $cPasta.Checked = $anterior.Usar -contains 'pasta'; $cAudio.Checked = $anterior.Usar -contains 'audio' }
     $campos = @{}
     foreach ($item in @(
             @('banco', @('Um banco de dados', 'A database'), @('Arquivo .db ou mysql://usuario@servidor/banco (postgresql, sqlserver, oracle)', '.db file or mysql://user@server/database (postgresql, sqlserver, oracle)'), $true),
@@ -142,11 +149,12 @@ function Select-Itens {
             $null = Add-Item $senha 420 26 120
         }
         $c.Add_CheckedChanged({ $t.Enabled = $c.Checked; if ($senha) { $senha.Enabled = $c.Checked } }.GetNewClosure())
+        if ($anterior.Usar -contains $item[0]) { $t.Text = $anterior.($item[0]); $c.Checked = $true }
         $campos[$item[0]] = @($c, $t, $senha)
         $script:yy += 40
     }
     $script:yy += 8
-    $ok = Set-Texto (New-Object Windows.Forms.Button -Property @{ DialogResult = 'OK'; BackColor = 'Gold'; FlatStyle = 'Flat' }) 'Instalar' 'Install'
+    $ok = Set-Texto (New-Object Windows.Forms.Button -Property @{ DialogResult = 'OK'; BackColor = 'Gold'; FlatStyle = 'Flat' }) $(if ($anterior) { 'Atualizar' } else { 'Instalar' }) $(if ($anterior) { 'Update' } else { 'Install' })
     $null = Add-Item $ok 300 36 140
     $nao = Set-Texto (New-Object Windows.Forms.Button -Property @{ DialogResult = 'Cancel' }) 'Cancelar' 'Cancel'
     $null = Add-Item $nao 450 36 90
@@ -205,6 +213,18 @@ if (-not $Desfazer) {
             Stop-Mcpro (T "$($par[0]): o endereço precisa começar com https://." "$($par[0]): the address must start with https://.")
         }
     }
+}
+
+# Senha em branco numa atualizacao: vale a anterior, somente para o mesmo endereco
+function Get-SenhaAnterior($nome, $alvo) {
+    $arquivo = Join-Path $Destino "senha-$nome.txt"
+    if ($anterior.Usar -contains $nome -and $anterior.$nome -ceq $alvo -and (Test-Path $arquivo)) {
+        ConvertTo-SecureString ((Get-Content $arquivo -Raw).Trim())
+    }
+}
+if (-not $Desfazer) {
+    if ($Usar -contains 'banco' -and -not $SenhaBanco) { $SenhaBanco = Get-SenhaAnterior 'banco' $Banco }
+    if ($Usar -contains 'api' -and -not $SenhaApi) { $SenhaApi = Get-SenhaAnterior 'api' $Api }
 }
 
 # 1. Achar a configuracao do Claude (Microsoft Store ou instalador comum)
@@ -412,6 +432,10 @@ function New-Ligacao($pode, $alvo, $senha, $nomeSenha) {
         Set-Content $arquivo (ConvertFrom-SecureString $senha) -Encoding Ascii
         $l.env = [pscustomobject]@{ MCPRO_SENHA_ARQUIVO = $arquivo }
     }
+    elseif ($nomeSenha) {
+        # sem senha agora: apaga a antiga, para nunca ser enviada a outro endereco
+        Remove-Item (Join-Path $Destino "senha-$nomeSenha.txt") -ErrorAction SilentlyContinue
+    }
     [pscustomobject]$l
 }
 
@@ -429,6 +453,8 @@ if ($Usar -contains 'site') { $ligacoes['mcpro-site'] = New-Ligacao 'web' $Site 
 foreach ($n in $NOMES + 'mcpro-teste') { $j.mcpServers.PSObject.Properties.Remove($n) }
 foreach ($n in $ligacoes.Keys) { $j.mcpServers | Add-Member -NotePropertyName $n -NotePropertyValue $ligacoes[$n] }
 Save-Config $j
+$guardar = [ordered]@{ Idioma = $Idioma; Usar = @($Usar); Pasta = $Pasta; banco = $Banco; api = $Api; site = $Site }
+[IO.File]::WriteAllText($escolhas, ($guardar | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 
 foreach ($outro in @(
         @{ nome = 'VS Code'; arquivo = $VSCode; lista = 'servers'; tipo = 'stdio' },
