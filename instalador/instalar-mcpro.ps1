@@ -16,6 +16,8 @@ param(
     [string]$VSCode,            # so para testes: arquivo mcp.json
     [string]$Cursor,            # so para testes: arquivo mcp.json
     [ValidateSet('pt', 'en')][string]$Idioma,
+    [switch]$Testar,           # testa as conexoes no fim
+    [string]$FotoDoFim,        # so para testes: testa, salva a imagem da janela final e sai
     [switch]$Desfazer
 )
 $ErrorActionPreference = 'Stop'
@@ -179,6 +181,7 @@ if (-not $Desfazer) {
     else {
         Write-Host (T 'Marque o que quer usar na janela que abriu.' 'Choose in the window that opened.')
         $r = Select-Itens
+        $interativo = $true
         $Usar = $r.Usar; $Pasta = $r.Pasta; $Banco = $r.banco; $Api = $r.api; $Site = $r.site
         $SenhaBanco = $r['senha-banco']; $SenhaApi = $r['senha-api']
     }
@@ -217,6 +220,50 @@ function Start-ClaudeDeNovo {
     $app = Get-StartApps | Where-Object { $_.AppID -like 'Claude_*!*' -or $_.AppID -like '*AnthropicClaude*' } | Select-Object -First 1
     if ($app) { Start-Process "shell:AppsFolder\$($app.AppID)" }
     else { Write-Host (T 'Abra o Claude.' 'Open Claude.') }
+}
+
+# Liga cada conexao instalada e devolve uma linha por conexao
+function Test-Ligacoes($nomes) {
+    $saida = Join-Path $Destino 'teste.txt'
+    Remove-Item $saida -ErrorAction SilentlyContinue
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & $python (Join-Path $Destino 'src\teste.py') $Config $saida @nomes 2>$null | Out-Null
+    $ErrorActionPreference = $antes
+    if (-not (Test-Path $saida)) { return T 'Não consegui testar.' 'Could not run the test.' }
+    $rotulos = @{ 'mcpro' = (T 'Pasta' 'Folder'); 'mcpro-banco' = (T 'Banco de dados' 'Database'); 'mcpro-api' = 'API'; 'mcpro-site' = (T 'Site' 'Website') }
+    foreach ($linha in Get-Content $saida -Encoding UTF8) {
+        $nome, $ok, $problema = $linha -split '\|', 3
+        if ($ok -eq '1') { "$(T 'OK' 'OK')     $($rotulos[$nome]): $(T 'funcionando' 'working')" }
+        else { "$(T 'FALHOU' 'FAILED')  $($rotulos[$nome]): $problema" }
+    }
+}
+
+# Janela final, com o botao Testar
+function Show-Fim($nomes) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+    $f = New-Object Windows.Forms.Form -Property @{ Text = 'MCPro'; ClientSize = '560,330'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedDialog'; MaximizeBox = $false; TopMost = $true; Font = (New-Object Drawing.Font('Segoe UI', 10)); BackColor = 'White' }
+    $titulo = New-Object Windows.Forms.Label -Property @{ Left = 20; Top = 16; Width = 520; Height = 28; Text = (T 'Pronto, o MCPro foi instalado.' 'Done, MCPro is installed.'); Font = (New-Object Drawing.Font('Segoe UI', 12, [Drawing.FontStyle]::Bold)) }
+    $dica = New-Object Windows.Forms.Label -Property @{ Left = 20; Top = 50; Width = 520; Height = 44; Text = (T 'Abra o Claude e escreva: Use o mcpro para listar meus arquivos' 'Open Claude and type: Use mcpro to list my files') }
+    $caixa = New-Object Windows.Forms.TextBox -Property @{ Left = 20; Top = 100; Width = 520; Height = 160; Multiline = $true; ReadOnly = $true; ScrollBars = 'Vertical'; BackColor = 'WhiteSmoke'; TabStop = $false; Text = (T 'Clique em Testar para conferir se está funcionando.' 'Click Test to check that it works.') }
+    $testar = New-Object Windows.Forms.Button -Property @{ Left = 300; Top = 278; Width = 140; Height = 36; Text = (T 'Testar' 'Test'); BackColor = 'Gold'; FlatStyle = 'Flat' }
+    $fechar = New-Object Windows.Forms.Button -Property @{ Left = 450; Top = 278; Width = 90; Height = 36; Text = (T 'Fechar' 'Close'); DialogResult = 'Cancel' }
+    $testar.Add_Click({
+            $testar.Enabled = $false
+            $caixa.Text = T 'Testando, aguarde...' 'Testing, please wait...'
+            $f.Refresh()
+            $caixa.Text = (Test-Ligacoes $nomes) -join "`r`n"
+            $testar.Enabled = $true
+        })
+    $f.Controls.AddRange(@($titulo, $dica, $caixa, $testar, $fechar))
+    $f.CancelButton = $fechar; $f.ActiveControl = $testar
+    if ($FotoDoFim) {
+        $f.Show(); $testar.PerformClick(); [Windows.Forms.Application]::DoEvents()
+        $img = New-Object Drawing.Bitmap($f.Width, $f.Height)
+        $f.DrawToBitmap($img, (New-Object Drawing.Rectangle(0, 0, $f.Width, $f.Height)))
+        $img.Save($FotoDoFim); $f.Close(); return
+    }
+    $null = $f.ShowDialog()
 }
 
 $testando = [bool]$Config
@@ -314,6 +361,7 @@ $arquivos = @{
     'src\peca_sql.py' = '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'
     'src\peca_api.py' = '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'
     'src\peca_banco.py' = 'H4sIAAAAAAAEAKVW227bRhB951cMNihENqxgp+iLUDlwLSYR4kiuLCcNDIFYLVfWAuSuvLtUfIG/pg+FC/Spn6Af6+xSpHWxkYcKsCXu5cyZmTMzJISc8dVfFCw3lma0AzkXttQUMg5lAVMqmXK/M5opA7liNIeQ6utSLBWc/34qLI/aQXC++hfy1d9tGK6vrB6BTrm2CngBhco8SI3NY6D56rGATBijYmBoGZTO8OiCGkNhoXSA1vHLcqEVXJccDJrIuLihwJQ0ZW6pbgeEkEAU7hyY6xzJ/Fw/WlHwYKZV4Y5bfmNzMYX1HsuVEfKq2l5QO9/YO8PHIDjtf+qPk/S0P/hwfA5dODw4qNfGyR/jIS69OTg4gOrzCj3QlFmuuXGkga0e8zKn9ZXz5P3FoDesgILgLBnhcr/nUO7XtNsYy+roaXIyjmFneZQc9/YW310MTsb94SAOYPOzd/XkYnTe/5w8BEGQ8RmkdKqFDn2eOt7fCH46aq6dKCk5s0LJjscVM5DKVmltC5PORM7DqNPY1FQYDp9pXvJEa6VDMoRaIJj2HQXJ1Z8KZkoAly4vGhfbJPJg+MxvqMKg1FRYRaWi2sbgqnyJttvUpKUWYQSvgbxFcfGuViQGXOuOdYnqcslXpe3+soXcNhxVUAgb7oTIpyk9TQbvxx9iOEwxs+6vurzQ9M6RcpjtQmEslBTMG99J766tdKHVFbI26ZzKLOc6zGkxdUW2h3VUmUHjG5Y1x2qRNWKdvbooQsooXkhpjPkp0OkfU7RllU+mkLbJnjvnUygkPEkPVeoRoNt9SVeArD22O0NyRbMU64hLg9ogmwqoeO6g9JLB1+Dl7eHH2iHGXa2ES5orHTWsBVYotiTJeLUTw/QWm9S+WfJrpSzXI7y6jPvnKl4dkZfRjNX7WH7vsrNZ6ZNgd3/N22J/y6nZq6NMsHXsvwk7r3tNuFl1UQTU1Hl9IuFCbVBplxIrBNMj48jlrFYUv+GstDzcqnZSNQyQFNP0bjT8tI5zWlCD/Qi+fEhGCdjbBYf+AMIWss55K4bWUvBvrQjINtrxoFdBDYZjlPfHBFprvB9aMBz1khH89tWfINFkN3r3ZB0T0oHLLdx74nzD5UqphKm8lNU5dnkw8e6y7/r6vL9YOFcFTb1jqZAzFb6NsBmE3lQUTR62MJwlL2k05uM9qdtiM1U2Mxo3yx2vmP+X4M3eQEs7V1rcYVdoSjpqTlp929nizUptkHp3L0I1v8gfe+XHJGU4aCnO72aq4tUlv9tCzIWcUye3Cro945bNCypvw+3h9xoOn3jxG8YXFpoG6jv+02D6QrXEWHjvOW5t+7A3KWbkZM0eJcRK419A7t3FBxKBn87uoQHBQl6TzbhhWizclMLahgEG5Tu2njPlYoUvKgtlzOqfJc+fNABhpbOoHk5bMt+Qb1bLN/Py3WM3ifclXEXe3b5sml/kQZYOxG9XoP5ns2aazlSlZvIcOM4A50GmUoaqwm/i3ulkWCG4SbOF8RD8B0ReZxsDCgAA'
+    'src\teste.py' = 'H4sIAAAAAAAEAH1UPW/bMBDd9SsO7BDJVYi0Q1EYUZagnToUSDu5gXCRTjZjilRIyo7h+r/3qI8Y7hANJnkkH9+9e2chxA+1Rqiw5h9r6BUtKOMD6hgh6MitexMQPAFxGJreVMoaNLWVyW9vlxA4TrI7wC0DNGoNtYV7jX1Nd3CL7qVXOws1gUdVI4eMbelOSimESFTbWRcA/SGizstnb808t36e+YNPGmdb6DBstHqCKf6Tl8m406APbdXNO/dakQkXW7IaYjI4ND4e8vPhh1Ar+2sOJ0kykGLizZAhurTKQdt1tkyAvzcAguK/u2m1EpVtW9ZIPObAK3RrH6dkdsVxsbBe8kw5a3JYLCq5ppAKjogcjqfslA8PvPdtiboStdpR8R21p4FY2ShNRWQ43B/p71XYTDqkZ8o5BNWS7UPx5SbjkzCqQsu3lx1nleIeVZj3ZIVal8FanYpqQ9W25HIbqgK7YSSeyRoDDhCOQu8MPMXTbsxvb91WmbXIshx8cHO4c/ZJUysysA6EyC6Eb1GZdHRVPvqHBYv+8VMVNJu3suSZbTSN1BZrn0ZHTNcy6QjrMtBrSMlUtmYKhehDc/312qvIZiXYFg/kduS4RhOq2WDEXI3rhqnFV7kzhtGfdQrusLwol93mMOWEjDBKOBloZruKIGyHgeeQFnwEweQjnzc0eq2oC/BtGFjkWCdyjjsOPsBLj/qlJ8e+1hsENhNCzy8O1LlDeMkDeW85Ru49ipODYk0i/JnAKIPEriNTp404Rtqnv0fFXrLbjGdXcCWfLddohpO+0yqkrOry883N40mMaOdEM7l3KtBYEPHHiPH++FQWO+SiRoMfVANlabClsoSiAFGW0RdlKZZnoysrXW/SwTAL/qeQ3HK71aflIwv6D2TBlrflBAAA'
 }
 foreach ($nome in $arquivos.Keys) {
     $alvo = Join-Path $Destino $nome
@@ -416,4 +464,6 @@ if ($Usar -contains 'pasta') {
     Write-Host (T "Pasta liberada: $Pasta" "Shared folder: $Pasta")
     Write-Host (T 'Exemplos do que pedir estão na pasta, em "O que pedir ao Claude.txt".' 'Examples are in the folder, in "What to ask Claude.txt".')
 }
+if ($Testar) { Test-Ligacoes @($ligacoes.Keys) | ForEach-Object { Write-Host $_ } }
 Start-ClaudeDeNovo
+if ($interativo -or $FotoDoFim) { Show-Fim @($ligacoes.Keys) }

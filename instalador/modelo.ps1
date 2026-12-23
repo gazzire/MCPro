@@ -16,6 +16,8 @@ param(
     [string]$VSCode,            # so para testes: arquivo mcp.json
     [string]$Cursor,            # so para testes: arquivo mcp.json
     [ValidateSet('pt', 'en')][string]$Idioma,
+    [switch]$Testar,           # testa as conexoes no fim
+    [string]$FotoDoFim,        # so para testes: testa, salva a imagem da janela final e sai
     [switch]$Desfazer
 )
 $ErrorActionPreference = 'Stop'
@@ -179,6 +181,7 @@ if (-not $Desfazer) {
     else {
         Write-Host (T 'Marque o que quer usar na janela que abriu.' 'Choose in the window that opened.')
         $r = Select-Itens
+        $interativo = $true
         $Usar = $r.Usar; $Pasta = $r.Pasta; $Banco = $r.banco; $Api = $r.api; $Site = $r.site
         $SenhaBanco = $r['senha-banco']; $SenhaApi = $r['senha-api']
     }
@@ -217,6 +220,50 @@ function Start-ClaudeDeNovo {
     $app = Get-StartApps | Where-Object { $_.AppID -like 'Claude_*!*' -or $_.AppID -like '*AnthropicClaude*' } | Select-Object -First 1
     if ($app) { Start-Process "shell:AppsFolder\$($app.AppID)" }
     else { Write-Host (T 'Abra o Claude.' 'Open Claude.') }
+}
+
+# Liga cada conexao instalada e devolve uma linha por conexao
+function Test-Ligacoes($nomes) {
+    $saida = Join-Path $Destino 'teste.txt'
+    Remove-Item $saida -ErrorAction SilentlyContinue
+    $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & $python (Join-Path $Destino 'src\teste.py') $Config $saida @nomes 2>$null | Out-Null
+    $ErrorActionPreference = $antes
+    if (-not (Test-Path $saida)) { return T 'Não consegui testar.' 'Could not run the test.' }
+    $rotulos = @{ 'mcpro' = (T 'Pasta' 'Folder'); 'mcpro-banco' = (T 'Banco de dados' 'Database'); 'mcpro-api' = 'API'; 'mcpro-site' = (T 'Site' 'Website') }
+    foreach ($linha in Get-Content $saida -Encoding UTF8) {
+        $nome, $ok, $problema = $linha -split '\|', 3
+        if ($ok -eq '1') { "$(T 'OK' 'OK')     $($rotulos[$nome]): $(T 'funcionando' 'working')" }
+        else { "$(T 'FALHOU' 'FAILED')  $($rotulos[$nome]): $problema" }
+    }
+}
+
+# Janela final, com o botao Testar
+function Show-Fim($nomes) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+    $f = New-Object Windows.Forms.Form -Property @{ Text = 'MCPro'; ClientSize = '560,330'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedDialog'; MaximizeBox = $false; TopMost = $true; Font = (New-Object Drawing.Font('Segoe UI', 10)); BackColor = 'White' }
+    $titulo = New-Object Windows.Forms.Label -Property @{ Left = 20; Top = 16; Width = 520; Height = 28; Text = (T 'Pronto, o MCPro foi instalado.' 'Done, MCPro is installed.'); Font = (New-Object Drawing.Font('Segoe UI', 12, [Drawing.FontStyle]::Bold)) }
+    $dica = New-Object Windows.Forms.Label -Property @{ Left = 20; Top = 50; Width = 520; Height = 44; Text = (T 'Abra o Claude e escreva: Use o mcpro para listar meus arquivos' 'Open Claude and type: Use mcpro to list my files') }
+    $caixa = New-Object Windows.Forms.TextBox -Property @{ Left = 20; Top = 100; Width = 520; Height = 160; Multiline = $true; ReadOnly = $true; ScrollBars = 'Vertical'; BackColor = 'WhiteSmoke'; TabStop = $false; Text = (T 'Clique em Testar para conferir se está funcionando.' 'Click Test to check that it works.') }
+    $testar = New-Object Windows.Forms.Button -Property @{ Left = 300; Top = 278; Width = 140; Height = 36; Text = (T 'Testar' 'Test'); BackColor = 'Gold'; FlatStyle = 'Flat' }
+    $fechar = New-Object Windows.Forms.Button -Property @{ Left = 450; Top = 278; Width = 90; Height = 36; Text = (T 'Fechar' 'Close'); DialogResult = 'Cancel' }
+    $testar.Add_Click({
+            $testar.Enabled = $false
+            $caixa.Text = T 'Testando, aguarde...' 'Testing, please wait...'
+            $f.Refresh()
+            $caixa.Text = (Test-Ligacoes $nomes) -join "`r`n"
+            $testar.Enabled = $true
+        })
+    $f.Controls.AddRange(@($titulo, $dica, $caixa, $testar, $fechar))
+    $f.CancelButton = $fechar; $f.ActiveControl = $testar
+    if ($FotoDoFim) {
+        $f.Show(); $testar.PerformClick(); [Windows.Forms.Application]::DoEvents()
+        $img = New-Object Drawing.Bitmap($f.Width, $f.Height)
+        $f.DrawToBitmap($img, (New-Object Drawing.Rectangle(0, 0, $f.Width, $f.Height)))
+        $img.Save($FotoDoFim); $f.Close(); return
+    }
+    $null = $f.ShowDialog()
 }
 
 $testando = [bool]$Config
@@ -407,4 +454,6 @@ if ($Usar -contains 'pasta') {
     Write-Host (T "Pasta liberada: $Pasta" "Shared folder: $Pasta")
     Write-Host (T 'Exemplos do que pedir estão na pasta, em "O que pedir ao Claude.txt".' 'Examples are in the folder, in "What to ask Claude.txt".')
 }
+if ($Testar) { Test-Ligacoes @($ligacoes.Keys) | ForEach-Object { Write-Host $_ } }
 Start-ClaudeDeNovo
+if ($interativo -or $FotoDoFim) { Show-Fim @($ligacoes.Keys) }

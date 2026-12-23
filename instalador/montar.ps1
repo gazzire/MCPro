@@ -2,7 +2,7 @@
 param([string]$Origem = (Join-Path $PSScriptRoot 'origem'))
 $ErrorActionPreference = 'Stop'
 
-$linhas = foreach ($nome in 'pyproject.toml', 'uv.lock', 'src\server.py', 'src\peca_pasta.py', 'src\peca_imagem.py', 'src\peca_ocr.py', 'src\peca_audio.py', 'src\peca_sql.py', 'src\peca_api.py', 'src\peca_banco.py') {
+$linhas = foreach ($nome in 'pyproject.toml', 'uv.lock', 'src\server.py', 'src\peca_pasta.py', 'src\peca_imagem.py', 'src\peca_ocr.py', 'src\peca_audio.py', 'src\peca_sql.py', 'src\peca_api.py', 'src\peca_banco.py', 'src\teste.py') {
     $bytes = [IO.File]::ReadAllBytes((Join-Path $Origem $nome))
     $mem = New-Object IO.MemoryStream
     $zip = New-Object IO.Compression.GZipStream($mem, [IO.Compression.CompressionMode]::Compress)
