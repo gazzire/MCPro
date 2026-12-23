@@ -15,13 +15,16 @@ param(
     [string]$Config,            # so para testes
     [string]$VSCode,            # so para testes: arquivo mcp.json
     [string]$Cursor,            # so para testes: arquivo mcp.json
+    [ValidateSet('pt', 'en')][string]$Idioma,
     [switch]$Desfazer
 )
 $ErrorActionPreference = 'Stop'
-$FRASES = @'
-O QUE PEDIR AO CLAUDE / WHAT TO ASK CLAUDE
+if (-not $Idioma) { $Idioma = if ((Get-UICulture).TwoLetterISOLanguageName -eq 'pt') { 'pt' } else { 'en' } }
+function T($pt, $en) { if ($script:Idioma -eq 'en') { $en } else { $pt } }
+$FRASES_PT = @'
+O QUE PEDIR AO CLAUDE
 
-Comece com "Use o mcpro" / Start with "Use mcpro".
+Comece com "Use o mcpro".
 
 DOCUMENTOS
 - Use o mcpro para listar meus arquivos.
@@ -44,10 +47,33 @@ BANCO DE DADOS, API, SITE (se você marcou)
 - Use o mcpro-banco para mostrar as tabelas.
 - Use o mcpro-api para buscar os pedidos de hoje.
 - Use o mcpro-site para ler a página inicial.
+'@
+$FRASES_EN = @'
+WHAT TO ASK CLAUDE
 
-IN ENGLISH
-- List my files.  - Summarize contract.pdf.  - Write alt text for the photos.
-- Transcribe meeting.mp3.  - Show the database tables.
+Start with "Use mcpro".
+
+DOCUMENTS
+- Use mcpro to list my files.
+- Summarize contract.pdf in 5 lines.
+- Search my files for anything about rent.
+- Compare the two quotes in the folder.
+
+SPREADSHEETS
+- Add up the values column in sales.xlsx.
+
+PHOTOS
+- Write alt text for the photos in the folder.
+- What date and place do these photos have?
+- Read the text in receipt.jpg.
+
+AUDIO AND VIDEO (if you ticked it)
+- Transcribe meeting.mp3 and list the decisions.
+
+DATABASE, API, WEBSITE (if you ticked them)
+- Use mcpro-banco to show the tables.
+- Use mcpro-api to get today's orders.
+- Use mcpro-site to read the home page.
 '@
 $ProgressPreference = 'SilentlyContinue'
 
@@ -58,6 +84,8 @@ function Write-Passo($msg) { Write-Host "- $msg" }
 function Select-Itens {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
+    $textos = New-Object System.Collections.ArrayList
+    function Set-Texto($controle, $pt, $en) { $null = $textos.Add(@($controle, $pt, $en)); $controle.Text = T $pt $en; $controle }
     $f = New-Object System.Windows.Forms.Form -Property @{
         Text = 'MCPro'; ClientSize = '560,600'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedDialog'
         MaximizeBox = $false; TopMost = $true; Font = (New-Object System.Drawing.Font('Segoe UI', 10))
@@ -69,39 +97,42 @@ function Select-Itens {
         $f.Controls.Add($controle); $controle
     }
     $script:yy = 16
-    $null = Add-Item (New-Object Windows.Forms.Label -Property @{ Text = 'O que o Claude vai poder ler? / What may Claude read?'; Font = (New-Object Drawing.Font('Segoe UI', 12, [Drawing.FontStyle]::Bold)) }) 20 28; $script:yy += 30
-    $null = Add-Item (New-Object Windows.Forms.Label -Property @{ Text = 'Marque só o que for usar. Ele só lê, nunca muda. / Read only.'; ForeColor = 'DimGray' }) 20 24; $script:yy = 80
+    $lingua = New-Object Windows.Forms.ComboBox -Property @{ DropDownStyle = 'DropDownList' }
+    $lingua.Items.AddRange(@('Português', 'English')); $lingua.SelectedIndex = [int]($Idioma -eq 'en')
+    $null = Add-Item $lingua 420 26 120; $script:yy += 30
+    $null = Add-Item (Set-Texto (New-Object Windows.Forms.Label -Property @{ Font = (New-Object Drawing.Font('Segoe UI', 12, [Drawing.FontStyle]::Bold)) }) 'O que o Claude vai poder ler?' 'What may Claude read?') 20 28; $script:yy += 30
+    $null = Add-Item (Set-Texto (New-Object Windows.Forms.Label -Property @{ ForeColor = 'DimGray' }) 'Marque só o que for usar. Ele só lê, nunca muda.' 'Tick only what you will use. It reads, never changes.') 20 24; $script:yy += 34
 
-    $inicial = Join-Path ([Environment]::GetFolderPath('Desktop')) 'MCPro'
-    $cPasta = New-Object Windows.Forms.CheckBox -Property @{ Text = 'Uma pasta: documentos, planilhas, fotos / A folder'; Checked = $true }
+    $inicial = if ($Pasta) { $Pasta } else { Join-Path ([Environment]::GetFolderPath('Desktop')) 'MCPro' }
+    $cPasta = Set-Texto (New-Object Windows.Forms.CheckBox -Property @{ Checked = $true }) 'Uma pasta: documentos, planilhas, fotos' 'A folder: documents, spreadsheets, photos'
     $null = Add-Item $cPasta 20 26; $script:yy += 28
     $tPasta = New-Object Windows.Forms.TextBox -Property @{ Text = $inicial }
     $null = Add-Item $tPasta 40 26 390
-    $bPasta = New-Object Windows.Forms.Button -Property @{ Text = 'Escolher...' }
+    $bPasta = Set-Texto (New-Object Windows.Forms.Button) 'Escolher...' 'Choose...'
     $null = Add-Item $bPasta 440 28 100; $script:yy += 32
     $bPasta.Add_Click({
             $d = New-Object Windows.Forms.FolderBrowserDialog
-            $d.Description = 'Pasta que o Claude pode LER / Folder Claude may READ'
+            $d.Description = if ($lingua.SelectedIndex) { 'Folder Claude may READ' } else { 'Pasta que o Claude pode LER' }
             $d.SelectedPath = $tPasta.Text
             if ($d.ShowDialog($f) -eq 'OK') { $tPasta.Text = $d.SelectedPath }
         }.GetNewClosure())
-    $cAudio = New-Object Windows.Forms.CheckBox -Property @{ Text = 'Também áudio e vídeo (baixa cerca de 500 MB) / Audio and video' }
+    $cAudio = Set-Texto (New-Object Windows.Forms.CheckBox) 'Também áudio e vídeo (baixa cerca de 500 MB)' 'Also audio and video (downloads about 500 MB)'
     $null = Add-Item $cAudio 40 26 500; $script:yy += 40
 
     $campos = @{}
     foreach ($item in @(
-            @('banco', 'Um banco de dados / A database', 'Arquivo .db ou mysql://usuario@servidor/banco (postgresql, sqlserver, oracle)', $true),
-            @('api', 'Uma API (só leitura) / An API', 'Endereço que começa com https://', $true),
-            @('site', 'Um site / A website', 'Endereço que começa com https://', $false))) {
-        $c = New-Object Windows.Forms.CheckBox -Property @{ Text = $item[1] }
+            @('banco', @('Um banco de dados', 'A database'), @('Arquivo .db ou mysql://usuario@servidor/banco (postgresql, sqlserver, oracle)', '.db file or mysql://user@server/database (postgresql, sqlserver, oracle)'), $true),
+            @('api', @('Uma API (só leitura)', 'An API (read only)'), @('Endereço que começa com https://', 'Address starting with https://'), $true),
+            @('site', @('Um site', 'A website'), @('Endereço que começa com https://', 'Address starting with https://'), $false))) {
+        $c = Set-Texto (New-Object Windows.Forms.CheckBox) $item[1][0] $item[1][1]
         $null = Add-Item $c 20 26; $script:yy += 26
-        $null = Add-Item (New-Object Windows.Forms.Label -Property @{ Text = $item[2]; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font('Segoe UI', 8.5)) }) 40 18; $script:yy += 19
+        $null = Add-Item (Set-Texto (New-Object Windows.Forms.Label -Property @{ ForeColor = 'DimGray'; Font = (New-Object Drawing.Font('Segoe UI', 8.5)) }) $item[2][0] $item[2][1]) 40 18; $script:yy += 19
         $t = New-Object Windows.Forms.TextBox -Property @{ Enabled = $false }
-        $null = Add-Item $t 40 26 $(if ($item[3]) { 320 } else { 500 })
+        $null = Add-Item $t 40 26 $(if ($item[3]) { 290 } else { 500 })
         $senha = $null
         if ($item[3]) {
             $senha = New-Object Windows.Forms.TextBox -Property @{ Enabled = $false; UseSystemPasswordChar = $true }
-            $null = Add-Item (New-Object Windows.Forms.Label -Property @{ Text = 'Senha' }) 368 22 50
+            $null = Add-Item (Set-Texto (New-Object Windows.Forms.Label) 'Senha' 'Password') 340 22 78
             $null = Add-Item $senha 420 26 120
         }
         $c.Add_CheckedChanged({ $t.Enabled = $c.Checked; if ($senha) { $senha.Enabled = $c.Checked } }.GetNewClosure())
@@ -109,11 +140,12 @@ function Select-Itens {
         $script:yy += 40
     }
     $script:yy += 8
-    $ok = New-Object Windows.Forms.Button -Property @{ Text = 'Instalar / Install'; DialogResult = 'OK'; BackColor = 'Gold'; FlatStyle = 'Flat' }
+    $ok = Set-Texto (New-Object Windows.Forms.Button -Property @{ DialogResult = 'OK'; BackColor = 'Gold'; FlatStyle = 'Flat' }) 'Instalar' 'Install'
     $null = Add-Item $ok 300 36 140
-    $nao = New-Object Windows.Forms.Button -Property @{ Text = 'Cancelar'; DialogResult = 'Cancel' }
+    $nao = Set-Texto (New-Object Windows.Forms.Button -Property @{ DialogResult = 'Cancel' }) 'Cancelar' 'Cancel'
     $null = Add-Item $nao 450 36 90
     $f.AcceptButton = $ok; $f.CancelButton = $nao
+    $lingua.Add_SelectedIndexChanged({ foreach ($t in $textos) { $t[0].Text = $t[1 + $lingua.SelectedIndex] } }.GetNewClosure())
     $f.ClientSize = New-Object Drawing.Size(560, ($script:yy + 56))
 
     if ($FotoDaJanela) {
@@ -122,7 +154,9 @@ function Select-Itens {
         $f.DrawToBitmap($img, (New-Object Drawing.Rectangle(0, 0, $f.Width, $f.Height)))
         $img.Save($FotoDaJanela); $f.Close(); exit 0
     }
-    if ($f.ShowDialog() -ne 'OK') { Stop-Mcpro 'Instalação cancelada. Nada foi mudado. / Cancelled. Nothing was changed.' }
+    $resultado = $f.ShowDialog()
+    $script:Idioma = @('pt', 'en')[$lingua.SelectedIndex]
+    if ($resultado -ne 'OK') { Stop-Mcpro (T 'Instalação cancelada. Nada foi mudado.' 'Cancelled. Nothing was changed.') }
     $r = @{ Usar = @(); Pasta = $tPasta.Text.Trim() }
     if ($cPasta.Checked) { $r.Usar += 'pasta'; if ($cAudio.Checked) { $r.Usar += 'audio' } }
     foreach ($nome in 'banco', 'api', 'site') {
@@ -139,29 +173,29 @@ if (-not $Desfazer) {
     if ($Usar) { $Usar = @($Usar -split ',') }
     elseif ($Pasta -and -not $FotoDaJanela) { $Usar = @('pasta') }
     else {
-        Write-Host 'Marque o que quer usar na janela que abriu. / Choose in the window that opened.'
+        Write-Host (T 'Marque o que quer usar na janela que abriu.' 'Choose in the window that opened.')
         $r = Select-Itens
         $Usar = $r.Usar; $Pasta = $r.Pasta; $Banco = $r.banco; $Api = $r.api; $Site = $r.site
         $SenhaBanco = $r['senha-banco']; $SenhaApi = $r['senha-api']
     }
-    if (-not ($Usar | Where-Object { $_ -ne 'audio' })) { Stop-Mcpro 'Nada foi marcado. / Nothing selected.' }
+    if (-not ($Usar | Where-Object { $_ -ne 'audio' })) { Stop-Mcpro (T 'Nada foi marcado.' 'Nothing selected.') }
     if ($Usar -contains 'pasta') {
-        if (-not $Pasta) { Stop-Mcpro 'Falta escolher a pasta. / Pick a folder.' }
+        if (-not $Pasta) { Stop-Mcpro (T 'Falta escolher a pasta.' 'Pick a folder.') }
         $Pasta = [IO.Path]::GetFullPath($Pasta)
         if ($Pasta.TrimEnd('\') -eq $env:USERPROFILE -or $Pasta -eq [IO.Path]::GetPathRoot($Pasta)) {
-            Stop-Mcpro 'Escolha uma pasta específica, não o disco inteiro nem a pasta de usuário. / Pick a specific folder.'
+            Stop-Mcpro (T 'Escolha uma pasta específica, não o disco inteiro nem a pasta de usuário.' 'Pick a specific folder, not the whole disk or your user folder.')
         }
     }
     if ($Usar -contains 'banco') {
         if ($Banco -match '^(mysql|mariadb|postgresql|postgres|sqlserver|mssql|oracle)://[^/@\s]+@[^/\s]+/\S+$') {
-            if ($Banco -match '://[^/@]*:[^/@]*@') { Stop-Mcpro 'Não ponha a senha no endereço; use o campo Senha. / Keep the password out of the address.' }
+            if ($Banco -match '://[^/@]*:[^/@]*@') { Stop-Mcpro (T 'Não ponha a senha no endereço; use o campo Senha.' 'Keep the password out of the address; use the Password field.') }
         }
-        elseif (-not ($Banco -and (Test-Path $Banco -PathType Leaf))) { Stop-Mcpro 'Banco: informe um arquivo que exista ou tipo://usuario@servidor/banco. / Invalid database.' }
+        elseif (-not ($Banco -and (Test-Path $Banco -PathType Leaf))) { Stop-Mcpro (T 'Banco: informe um arquivo que exista ou tipo://usuario@servidor/banco.' 'Database: give an existing file or type://user@server/database.') }
         else { $Banco = (Resolve-Path $Banco).Path }
     }
     foreach ($par in @(@('api', $Api), @('site', $Site))) {
         if ($Usar -contains $par[0] -and $par[1] -notmatch '^(https://|http://(localhost|127\.0\.0\.1)[:/])') {
-            Stop-Mcpro "$($par[0]): o endereço precisa começar com https://. / Must start with https://."
+            Stop-Mcpro (T "$($par[0]): o endereço precisa começar com https://." "$($par[0]): the address must start with https://.")
         }
     }
 }
@@ -178,19 +212,19 @@ function Start-ClaudeDeNovo {
     if (-not $script:reabrir) { return }
     $app = Get-StartApps | Where-Object { $_.AppID -like 'Claude_*!*' -or $_.AppID -like '*AnthropicClaude*' } | Select-Object -First 1
     if ($app) { Start-Process "shell:AppsFolder\$($app.AppID)" }
-    else { Write-Host 'Abra o Claude. / Open Claude.' }
+    else { Write-Host (T 'Abra o Claude.' 'Open Claude.') }
 }
 
 $testando = [bool]$Config
 $uvClaude = $null
 if (-not $Config) {
     if (Get-ClaudeAberto) {
-        Write-Host 'O Claude esta aberto e precisa ser fechado. / Claude is open and must be closed. Finish what you are doing in it.' -ForegroundColor Yellow
-        $resposta = Read-Host 'Fechar o Claude agora? / Close Claude now? (S/N, Y/N)'
-        if ($resposta -notmatch '^[sSyY]') { Stop-Mcpro 'Nada foi mudado. / Nothing was changed.' }
+        Write-Host (T 'O Claude está aberto e precisa ser fechado. Termine o que estiver fazendo nele.' 'Claude is open and must be closed. Finish what you are doing in it.') -ForegroundColor Yellow
+        $resposta = Read-Host (T 'Fechar o Claude agora? (S/N)' 'Close Claude now? (Y/N)')
+        if ($resposta -notmatch '^[sSyY]') { Stop-Mcpro (T 'Nada foi mudado.' 'Nothing was changed.') }
         Get-ClaudeAberto | Stop-Process -Force -ErrorAction SilentlyContinue
         Start-Sleep -Seconds 3
-        if (Get-ClaudeAberto) { Stop-Mcpro 'Nao consegui fechar o Claude. Reinicie o computador e rode de novo. / Could not close Claude. Restart the computer and run again.' }
+        if (Get-ClaudeAberto) { Stop-Mcpro (T 'Não consegui fechar o Claude. Reinicie o computador e rode de novo.' 'Could not close Claude. Restart the computer and run again.') }
         $reabrir = $true
     }
 
@@ -199,14 +233,14 @@ if (-not $Config) {
     $comum = Join-Path $env:APPDATA 'Claude'
     if ($loja) { $Config = $loja.FullName }
     elseif (Test-Path $comum) { $Config = Join-Path $comum 'claude_desktop_config.json' }
-    else { Stop-Mcpro 'Nao achei o Claude. Instale, abra uma vez, feche e rode de novo. / Claude not found. Install it, open it once, close it and run again.' }
+    else { Stop-Mcpro (T 'Não achei o Claude. Instale, abra uma vez, feche e rode de novo.' 'Claude not found. Install it, open it once, close it and run again.') }
 }
 $uvClaude = Get-ChildItem (Join-Path (Split-Path $Config) 'uv-runtime\*\uv.exe') -ErrorAction SilentlyContinue | Select-Object -Last 1
 
 function Read-Config {
     if ((Test-Path $Config) -and (Get-Content $Config -Raw)) {
         try { $j = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json }
-        catch { Stop-Mcpro "A configuracao do Claude esta com erro, nada foi mudado. / Claude settings file is broken, nothing was changed: $Config" }
+        catch { Stop-Mcpro (T "A configuração do Claude está com erro, nada foi mudado: $Config" "Claude settings file is broken, nothing was changed: $Config") }
     } else { $j = [pscustomobject]@{} }
     if (-not $j.mcpServers) { $j | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) -Force }
     $j
@@ -231,7 +265,7 @@ function Set-Outro($nome, $arquivo, $lista, $servidor) {
     $j = [pscustomobject]@{}
     if ((Test-Path $arquivo) -and (Get-Content $arquivo -Raw)) {
         try { $j = Get-Content $arquivo -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop }
-        catch { Write-Host "Nao mexi no ${nome}: o arquivo tem comentarios ou erro. / ${nome} skipped: file has comments or errors: $arquivo"; return }
+        catch { Write-Host (T "Não mexi no ${nome}: o arquivo tem comentários ou erro: $arquivo" "${nome} skipped: the file has comments or errors: $arquivo"); return }
     }
     if (-not $j.$lista) {
         if (-not $servidor) { return }
@@ -243,7 +277,7 @@ function Set-Outro($nome, $arquivo, $lista, $servidor) {
     if ($servidor) { foreach ($n in $servidor.Keys) { $j.$lista | Add-Member -NotePropertyName $n -NotePropertyValue $servidor[$n] } }
     New-Item -ItemType Directory -Force (Split-Path $arquivo) | Out-Null
     [IO.File]::WriteAllText($arquivo, ($j | ConvertTo-Json -Depth 100), (New-Object Text.UTF8Encoding $false))
-    Write-Passo "$nome atualizado / updated"
+    Write-Passo (T "$nome atualizado" "$nome updated")
 }
 
 if ($Desfazer) {
@@ -254,9 +288,9 @@ if ($Desfazer) {
     Save-Config $j
     if (Test-Path (Join-Path $Destino 'src\server.py')) {
         try { Remove-Item $Destino -Recurse -Force }
-        catch { Write-Host "Algum programa ainda usa o MCPro. Feche-o e apague a pasta: $Destino / A program is still using MCPro. Close it and delete the folder." -ForegroundColor Yellow }
+        catch { Write-Host (T "Algum programa ainda usa o MCPro. Feche-o e apague a pasta: $Destino" "A program is still using MCPro. Close it and delete the folder: $Destino") -ForegroundColor Yellow }
     }
-    Write-Host 'MCPro removido. A sua pasta de arquivos nao foi apagada. / MCPro removed. Your folder was not deleted.' -ForegroundColor Green
+    Write-Host (T 'MCPro removido. A sua pasta de arquivos não foi apagada.' 'MCPro removed. Your folder was not deleted.') -ForegroundColor Green
     Start-ClaudeDeNovo
     exit 0
 }
@@ -264,7 +298,7 @@ if ($Desfazer) {
 $j = Read-Config   # confere antes de instalar qualquer coisa
 
 # 2. Gravar os arquivos do servidor
-Write-Passo 'Gravando os arquivos / Writing files'
+Write-Passo (T 'Gravando os arquivos' 'Writing files')
 $arquivos = @{
 __ARQUIVOS__
 }
@@ -281,7 +315,7 @@ foreach ($nome in $arquivos.Keys) {
 $uv = if ($uvClaude) { $uvClaude.FullName } else { (Get-Command uv -ErrorAction SilentlyContinue).Source }
 if (-not $uv) { $uv = Join-Path $Destino 'uv\uv.exe' }
 if (-not (Test-Path $uv)) {
-    Write-Passo 'Baixando o instalador do Python (uv) / Downloading the Python installer (uv)'
+    Write-Passo (T 'Baixando o instalador do Python (uv)' 'Downloading the Python installer (uv)')
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $arq = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'uv-aarch64-pc-windows-msvc.zip' } else { 'uv-x86_64-pc-windows-msvc.zip' }
     $url = "https://github.com/astral-sh/uv/releases/download/0.9.7/$arq"
@@ -289,20 +323,20 @@ if (-not (Test-Path $uv)) {
     Invoke-WebRequest $url -OutFile $pacote -UseBasicParsing
     Invoke-WebRequest "$url.sha256" -OutFile "$pacote.sha256" -UseBasicParsing
     $esperado = ((Get-Content "$pacote.sha256" -Raw) -split '\s+')[0]
-    if ((Get-FileHash $pacote -Algorithm SHA256).Hash -ne $esperado) { Stop-Mcpro 'O arquivo baixado veio com defeito. Rode de novo. / The download is damaged. Run again.' }
+    if ((Get-FileHash $pacote -Algorithm SHA256).Hash -ne $esperado) { Stop-Mcpro (T 'O arquivo baixado veio com defeito. Rode de novo.' 'The download is damaged. Run again.') }
     Expand-Archive $pacote (Join-Path $Destino 'uv') -Force
     Remove-Item $pacote, "$pacote.sha256"
 }
 
 # 4. Preparar tudo agora, para o Claude abrir sem demora
-Write-Passo 'Preparando o Python, pode levar alguns minutos. / Setting up Python, may take a few minutes.'
+Write-Passo (T 'Preparando o Python, pode levar alguns minutos.' 'Setting up Python, it may take a few minutes.')
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Destino 'python'
 $extras = @()
 if ($Usar -contains 'audio') { $extras += '--extra', 'audio' }
 if ($Usar -contains 'banco' -and $Banco -match '://') { $extras += '--extra', 'banco' }
 $sync = @('sync') + $extras + @('--frozen', '--link-mode=copy', '--compile-bytecode', '--python-preference', 'only-managed', '--python', '3.12', '--directory', $Destino)
 & $uv @sync
-if ($LASTEXITCODE -ne 0) { Stop-Mcpro 'Não consegui preparar o Python. Confira a internet e rode de novo. / Python setup failed. Check the internet and run again.' }
+if ($LASTEXITCODE -ne 0) { Stop-Mcpro (T 'Não consegui preparar o Python. Confira a internet e rode de novo.' 'Python setup failed. Check the internet and run again.') }
 $python = Join-Path $Destino '.venv\Scripts\python.exe'
 function Test-Instalacao {
     $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -311,13 +345,13 @@ function Test-Instalacao {
     $LASTEXITCODE -eq 0
 }
 if (-not (Test-Instalacao)) {
-    Write-Passo 'Consertando uma instalação incompleta / Repairing an incomplete install'
+    Write-Passo (T 'Consertando uma instalação incompleta' 'Repairing an incomplete install')
     & $uv @sync --reinstall
-    if (-not (Test-Instalacao)) { Stop-Mcpro 'A instalação ficou incompleta. Feche os programas que usam o MCPro e rode de novo. / Incomplete install. Close programs using MCPro and run again.' }
+    if (-not (Test-Instalacao)) { Stop-Mcpro (T 'A instalação ficou incompleta. Feche os programas que usam o MCPro e rode de novo.' 'Incomplete install. Close programs using MCPro and run again.') }
 }
 
 # 5. Ligar ao Claude só o que foi marcado
-Write-Passo 'Ligando ao Claude / Connecting to Claude'
+Write-Passo (T 'Ligando ao Claude' 'Connecting to Claude')
 
 # A senha vai cifrada pelo Windows para um arquivo; o Claude só recebe o caminho
 function New-Ligacao($pode, $alvo, $senha, $nomeSenha) {
@@ -333,8 +367,8 @@ function New-Ligacao($pode, $alvo, $senha, $nomeSenha) {
 $ligacoes = [ordered]@{}
 if ($Usar -contains 'pasta') {
     New-Item -ItemType Directory -Force $Pasta | Out-Null
-    $frases = Join-Path $Pasta 'O que pedir ao Claude.txt'
-    if (-not (Test-Path $frases)) { Set-Content $frases $FRASES -Encoding UTF8 }
+    $frases = Join-Path $Pasta (T 'O que pedir ao Claude.txt' 'What to ask Claude.txt')
+    if (-not (Test-Path $frases)) { Set-Content $frases (T $FRASES_PT $FRASES_EN) -Encoding UTF8 }
     $ligacoes['mcpro'] = New-Ligacao 'listar,ler,buscar' $Pasta $null $null
 }
 if ($Usar -contains 'banco') { $ligacoes['mcpro-banco'] = New-Ligacao 'tabelas,consultar' $Banco $SenhaBanco 'banco' }
@@ -350,7 +384,7 @@ foreach ($outro in @(
         @{ nome = 'Cursor'; arquivo = $Cursor; lista = 'mcpServers'; tipo = $null })) {
     if (-not $outro.arquivo) { continue }
     if (-not $testando) {
-        $resposta = Read-Host "Ligar tambem no $($outro.nome)? / Also connect $($outro.nome)? (S/N, Y/N)"
+        $resposta = Read-Host (T "Ligar também no $($outro.nome)? (S/N)" "Also connect $($outro.nome)? (Y/N)")
         if ($resposta -notmatch '^[sSyY]') { continue }
     }
     $copia = [ordered]@{}
@@ -363,9 +397,9 @@ foreach ($outro in @(
 }
 
 Write-Host ''
-Write-Host 'Pronto. No Claude, escreva: Use o mcpro para listar meus arquivos / Done. In Claude, type: Use mcpro to list my files' -ForegroundColor Green
+Write-Host (T 'Pronto. No Claude, escreva: Use o mcpro para listar meus arquivos' 'Done. In Claude, type: Use mcpro to list my files') -ForegroundColor Green
 if ($Usar -contains 'pasta') {
-    Write-Host "Pasta liberada / Folder: $Pasta"
-    Write-Host 'Exemplos do que pedir estão na pasta, em "O que pedir ao Claude.txt". / Examples are inside the folder.'
+    Write-Host (T "Pasta liberada: $Pasta" "Shared folder: $Pasta")
+    Write-Host (T 'Exemplos do que pedir estão na pasta, em "O que pedir ao Claude.txt".' 'Examples are in the folder, in "What to ask Claude.txt".')
 }
 Start-ClaudeDeNovo
