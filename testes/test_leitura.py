@@ -40,5 +40,12 @@ class WordAntigo(unittest.TestCase):
         self.assertEqual(peca_pasta.peca_formatos._limpar_word(cru), "Página 1\nCélula\tOutra\t\nFim")
 
 
+class PowerPointAntigo(Base):
+    def test_le_titulo_topicos_e_caixa_de_texto(self):
+        texto = self.texto("antigo.ppt")
+        for esperado in ("MARCAPOWER título", "Segunda ação", "CAIXASOLTA"):
+            self.assertIn(esperado, texto)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -94,3 +94,33 @@ def _limpar_word(texto: str) -> str:
     texto = re.sub(r"\x13[^\x13\x14\x15]*\x14|\x13[^\x13\x15]*\x15", "", texto).replace("\x15", "")
     texto = texto.replace("\x07", "\t").replace("\r", "\n").replace("\x0b", "\n").replace("\x0c", "\n")
     return re.sub(r"[\x00-\x08\x0e-\x1f]", "", texto).strip()
+
+
+def powerpoint_antigo(fonte, limite: int) -> str:
+    """Apresentação .ppt (PowerPoint 97 a 2003): junta os blocos de texto."""
+    import olefile
+
+    with olefile.OleFileIO(io.BytesIO(bytes_de(fonte))) as ole:
+        dados = ole.openstream("PowerPoint Document").read()
+    textos, vistos, total = [], set(), 0
+
+    def andar(posicao: int, fim: int, nivel: int) -> None:
+        nonlocal total
+        while posicao + 8 <= fim and total <= limite:
+            versao, tipo, tamanho = struct.unpack_from("<HHI", dados, posicao)
+            corpo = posicao + 8
+            final = min(corpo + tamanho, fim)
+            if versao & 0x0F == 0x0F:
+                if tipo != 1016 and nivel < 40:     # 1016 é o slide mestre, só modelo
+                    andar(corpo, final, nivel + 1)
+            elif tipo in (4000, 4008):
+                texto = dados[corpo:final].decode("utf-16-le" if tipo == 4000 else "latin-1", errors="replace")
+                texto = texto.replace("\r", "\n").replace("\x0b", "\n").strip()
+                if texto and texto != "*" and texto not in vistos:
+                    vistos.add(texto)
+                    textos.append(texto)
+                    total += len(texto)
+            posicao = corpo + tamanho
+
+    andar(0, len(dados), 0)
+    return "\n".join(textos)
