@@ -90,7 +90,8 @@ class GerarETestar(Base):
             self.assertEqual(set(pacote.namelist()), {"manifest.json", "pyproject.toml",
                                                       "src/server.py", "src/peca_pasta.py",
                                                       "src/peca_ocr.py", "src/peca_imagem.py",
-                                                      "src/peca_audio.py"})
+                                                      "src/peca_audio.py",
+                                                      "src/peca_formatos.py"})
 
 
 class PecaBanco(Base):
