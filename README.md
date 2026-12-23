@@ -20,6 +20,8 @@ Windows 10 or 11, with Claude installed. No programming needed.
 2. Open the `instalador` folder and double-click **`instalar.bat`**.
 3. Tick what you want to use, and click **Install**.
 
+> If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. It appears because the file came from the internet.
+
 Then ask Claude: `Use mcpro to list my files`. More examples in [ready-made requests](FRASES.md).
 
 To remove it, double-click `remover.bat`. Your files stay where they are.
@@ -71,6 +73,8 @@ Windows 10 ou 11, com o Claude instalado. Não precisa programar.
 1. [Baixe o MCPro](../../archive/refs/heads/main.zip) e descompacte (botão direito → **Extrair tudo**).
 2. Abra a pasta `instalador` e dê dois cliques em **`instalar.bat`**.
 3. Marque o que quer usar e clique em **Instalar**.
+
+> Se o Windows mostrar **"O Windows protegeu o computador"**, clique em **Mais informações → Executar assim mesmo**. Aparece porque o arquivo veio da internet.
 
 Depois peça ao Claude: `Use o mcpro para listar meus arquivos`. Há mais exemplos nas [frases prontas](FRASES.md). Para remover, dois cliques em `remover.bat`.
 
