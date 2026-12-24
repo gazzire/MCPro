@@ -30,7 +30,7 @@ To remove it, double-click `remover.bat`. Your files stay where they are.
 
 | Source | Details |
 |---|---|
-| **Documents** | PDF, Word, Excel, PowerPoint, LibreOffice, EPUB, InDesign (`.idml`), RTF, text, saved web pages, ZIP |
+| **Documents** | PDF, Word, Excel, PowerPoint, LibreOffice, EPUB, InDesign (`.idml`), RTF, text, saved web pages, e-books (`.mobi`), ZIP, 7Z, RAR; old `.doc`, `.xls`, `.ppt` |
 | **E-mail** | `.eml` and Outlook `.msg`, including attachments |
 | **Photos and scans** | text by Windows OCR, metadata (date, camera, GPS), alt text in English or Portuguese |
 | **Audio and video** | transcribed on your computer (optional, about 500 MB) |
@@ -56,7 +56,13 @@ To remove it, double-click `remover.bat`. Your files stay where they are.
 
 ## Status and limits
 
-Early version, tested on one computer. Password-protected files and old `.doc`, `.xls`, `.ppt` do not open. OCR is weak on handwriting, and transcription makes mistakes with noise or several voices.
+Early version, tested on one computer. Password-protected files do not open. OCR is weak on handwriting, and transcription makes mistakes with noise or several voices.
+
+---
+
+## License
+
+[MIT](LICENSE): free to use, change and share, with no warranty.
 
 ---
 
@@ -82,7 +88,7 @@ Depois peça ao Claude: `Use o mcpro para listar meus arquivos`. Há mais exempl
 
 | Fonte | Detalhes |
 |---|---|
-| **Documentos** | PDF, Word, Excel, PowerPoint, LibreOffice, EPUB, InDesign (`.idml`), RTF, texto, páginas salvas, ZIP |
+| **Documentos** | PDF, Word, Excel, PowerPoint, LibreOffice, EPUB, InDesign (`.idml`), RTF, texto, páginas salvas, e-books (`.mobi`), ZIP, 7Z, RAR; antigos `.doc`, `.xls`, `.ppt` |
 | **E-mail** | `.eml` e `.msg` do Outlook, com os anexos |
 | **Fotos e escaneados** | texto pelo OCR do Windows, metadados (data, câmera, GPS), texto alternativo |
 | **Áudio e vídeo** | transcritos no seu computador (opcional, cerca de 500 MB) |
@@ -100,4 +106,8 @@ Depois peça ao Claude: `Use o mcpro para listar meus arquivos`. Há mais exempl
 
 ### Situação
 
-Versão inicial, testada em um computador. Arquivos com senha e os antigos `.doc`, `.xls` e `.ppt` não abrem. O OCR lê mal letra à mão, e a transcrição erra com ruído ou várias vozes.
+Versão inicial, testada em um computador. Arquivos com senha não abrem. O OCR lê mal letra à mão, e a transcrição erra com ruído ou várias vozes.
+
+### Licença
+
+[MIT](LICENSE): pode usar, mudar e compartilhar, sem garantia.
