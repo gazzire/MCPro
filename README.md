@@ -24,7 +24,7 @@ Windows 10 or 11, with Claude installed. No programming needed.
 
 > If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. It appears because the file came from the internet.
 
-Then ask Claude: `Use mcpro to list my files`. More examples in [ready-made requests](FRASES.md). With pictures: [step by step](GUIA.md).
+Then ask Claude: `Use mcpro to list my files`. More examples in [ready-made requests](FRASES.md). With pictures: [step by step](GUIA.md). Something wrong? [Report a problem](AVISAR-ERRO.md).
 
 To remove it, double-click `remover.bat`. Your files stay where they are.
 
@@ -84,7 +84,7 @@ Windows 10 ou 11, com o Claude instalado. Não precisa programar.
 
 > Se o Windows mostrar **"O Windows protegeu o computador"**, clique em **Mais informações → Executar assim mesmo**. Aparece porque o arquivo veio da internet.
 
-Depois peça ao Claude: `Use o mcpro para listar meus arquivos`. Há mais exemplos nas [frases prontas](FRASES.md). Com imagens: [passo a passo](GUIA.md#passo-a-passo). Para remover, dois cliques em `remover.bat`.
+Depois peça ao Claude: `Use o mcpro para listar meus arquivos`. Há mais exemplos nas [frases prontas](FRASES.md). Com imagens: [passo a passo](GUIA.md#passo-a-passo). Deu errado? [Avise o erro](AVISAR-ERRO.md#avisar-um-erro). Para remover, dois cliques em `remover.bat`.
 
 ### O que ele lê
 
