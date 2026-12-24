@@ -26,9 +26,13 @@ class _Exemplo(BaseHTTPRequestHandler):
     """Uma API de mentira, neste computador, onde a resposta certa é conhecida."""
 
     def do_GET(self):
-        corpo = b'{"assunto": "aluguel da sala", "valor": 1500}'
+        corpo, tipo = b'{"assunto": "aluguel da sala", "valor": 1500}', "application/json"
+        if self.path == "/pagina":
+            corpo = (b"<html><head><style>x{}</style></head><body><h1>aluguel da sala</h1>"
+                     b"<script>nao_aparece()</script><a href='/outra'>outra</a></body></html>")
+            tipo = "text/html"
         self.send_response(200)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(corpo)))
         self.end_headers()
         self.wfile.write(corpo)
@@ -103,6 +107,14 @@ async def _provar(cliente: Client, funcao: dict) -> str:
         for fora in ("https://example.com/x", "../segredo"):
             assert await _recusa(cliente, nome, {"caminho": fora}), f"aceitou sair do endereço: {fora}"
         return "Consultou o exemplo e recusou ir para outro endereço."
+    if peca == "pagina":
+        dados = (await cliente.call_tool(nome, {"caminho": "pagina"})).data
+        assert "aluguel da sala" in dados["conteudo"], "não trouxe o texto da página"
+        assert "nao_aparece" not in dados["conteudo"], "trouxe o código escondido da página"
+        assert dados["links"] == ["outra -> /outra"], f"links errados: {dados['links']}"
+        for fora in ("https://example.com/x", "../segredo"):
+            assert await _recusa(cliente, nome, {"caminho": fora}), f"aceitou sair do site: {fora}"
+        return "Leu a página de exemplo e recusou ir para outro site."
     consulta = "SELECT assunto, valor FROM contratos"
     dados = (await cliente.call_tool(nome, {"consulta": consulta})).data
     assert dados["linhas"] == [["aluguel da sala", 1500]], "consulta errada"
@@ -142,7 +154,7 @@ async def _chamar_de_verdade(servidor: Path, funcoes: list[dict], registro: Path
         if oferecidas != {n for n, _ in construtor.nomes(funcoes)}:
             raise RuntimeError("As funções gravadas não são as que você aprovou.")
         for funcao in funcoes:
-            if funcao["peca"] in ("listar", "tabelas", "pedir"):
+            if funcao["peca"] in ("listar", "tabelas", "pedir", "pagina"):
                 await cliente.call_tool(funcao["nome"], {})
 
 

@@ -47,6 +47,12 @@ PECAS = {
         "descricao": "Faz uma consulta (GET) à API liberada. Só lê.",
         "pistas": (),
     },
+    "pagina": {
+        "tipo": "site",
+        "nome": "ler_pagina",
+        "descricao": "Abre uma página do site liberado e devolve o texto e os links. Só lê.",
+        "pistas": (),
+    },
 }
 
 EXTENSOES_BANCO = (".db", ".sqlite", ".sqlite3", ".db3")
@@ -57,7 +63,7 @@ RESERVADOS = ("servidor", "Path", "FastMCP", "Image", "peca_pasta", "peca_banco"
 def pecas_de(tipo: str) -> dict:
     escolhidas = {p: d for p, d in PECAS.items() if d["tipo"] == tipo}
     if not escolhidas:
-        raise ValueError("Escolha ligar uma pasta, um banco de dados ou uma API.")
+        raise ValueError("Escolha ligar uma pasta, um banco de dados, uma API ou um site.")
     return escolhidas
 
 
@@ -69,7 +75,7 @@ def validar_nome(nome) -> str:
 
 
 def validar_caminho(tipo: str, texto) -> Path | str:
-    if tipo == "api":       # um endereço, não um arquivo deste computador
+    if tipo in ("api", "site"):       # um endereço, não um arquivo deste computador
         return api.base(str(texto).strip())
     caminho = Path(str(texto).strip().strip('"'))
     if tipo == "banco":

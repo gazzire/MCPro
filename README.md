@@ -24,7 +24,7 @@ Windows 10 or 11, with Claude installed. No programming needed.
 
 > If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. It appears because the file came from the internet.
 
-Then ask Claude: `Use mcpro to list my files`. More examples in [ready-made requests](FRASES.md). With pictures: [step by step](GUIA.md). Want to see the code? The last window has **Build my own**, which creates your server and shows it. Something wrong? [Report a problem](AVISAR-ERRO.md).
+Then ask Claude: `Use mcpro to list my files`. More examples in [ready-made requests](FRASES.md). With pictures: [step by step](GUIA.md). Want to see the code? The last window has **Build my own**, which creates your server (folder, SQLite database, API or website) and shows the code. Something wrong? [Report a problem](AVISAR-ERRO.md).
 
 To remove it, double-click `remover.bat`. Your files stay where they are.
 
@@ -53,7 +53,7 @@ To remove it, double-click `remover.bat`. Your files stay where they are.
 - **One-click packages:** `instalador/pacotes/*.mcpb`, installed from Claude (Settings → Extensions → Advanced settings → Install extension).
 - **VS Code and Cursor:** the installer offers to connect them.
 - **Remote use:** set `MCPRO_CHAVE` (24+ characters) and run `server.py ... --porta 8000`. It listens on this computer only; publish it behind HTTPS.
-- **Visual builder:** double-click `abrir.bat` (needs Python). It builds folder and SQLite connections.
+- **Visual builder:** double-click `abrir.bat` (needs Python). It builds folder, SQLite, API and website connections and shows the code.
 - [Test checklist](ROTEIRO-TESTE.md)
 
 ## Status and limits
@@ -84,7 +84,7 @@ Windows 10 ou 11, com o Claude instalado. Não precisa programar.
 
 > Se o Windows mostrar **"O Windows protegeu o computador"**, clique em **Mais informações → Executar assim mesmo**. Aparece porque o arquivo veio da internet.
 
-Depois peça ao Claude: `Use o mcpro para listar meus arquivos`. Há mais exemplos nas [frases prontas](FRASES.md). Com imagens: [passo a passo](GUIA.md#passo-a-passo). Quer ver o código? A janela final tem o botão **Criar o meu**, que monta o seu servidor e mostra. Deu errado? [Avise o erro](AVISAR-ERRO.md#avisar-um-erro). Para remover, dois cliques em `remover.bat`.
+Depois peça ao Claude: `Use o mcpro para listar meus arquivos`. Há mais exemplos nas [frases prontas](FRASES.md). Com imagens: [passo a passo](GUIA.md#passo-a-passo). Quer ver o código? A janela final tem o botão **Criar o meu**, que monta o seu servidor (pasta, banco SQLite, API ou site) e mostra o código. Deu errado? [Avise o erro](AVISAR-ERRO.md#avisar-um-erro). Para remover, dois cliques em `remover.bat`.
 
 ### O que ele lê
 

@@ -50,16 +50,22 @@ def {nome}(caminho: str = "", parametros: dict | None = None) -> dict:
     """caminho: o que vem depois do endereço liberado. parametros: o que vai depois do '?'."""
     return peca_api.pedir(ALVO, caminho, parametros)
 ''',
+    "pagina": '''
+@servidor.tool(description={descricao})
+def {nome}(caminho: str = "") -> dict:
+    """caminho: o que vem depois do endereço liberado. Outros sites são recusados."""
+    return peca_api.pagina(ALVO, caminho)
+''',
 }
 
 # De qual arquivo de pecas/ sai cada módulo do servidor
 ORIGENS = {"peca_pasta": "pasta", "peca_banco": "banco", "peca_ocr": "peca_ocr", "peca_imagem": "imagem",
            "peca_audio": "peca_audio", "peca_formatos": "peca_formatos", "peca_api": "api"}
-ENDERECOS = ("api",)      # tipos que falam com um endereço, não com o computador
+ENDERECOS = ("api", "site")      # tipos que falam com um endereço, não com o computador
 
 
 def modulo(desenho: dict) -> str:
-    return "peca_" + desenho["tipo"]
+    return "peca_api" if desenho["tipo"] == "site" else "peca_" + desenho["tipo"]
 
 
 def codigo_do_servidor(desenho: dict) -> str:
