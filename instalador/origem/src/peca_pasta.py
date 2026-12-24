@@ -612,6 +612,30 @@ def _compactado(caminho: Path, limite: int) -> str:
         return _juntar(blocos(pacote), limite)
 
 
+def _outro_compactado(caminho: Path, limite: int, final: str) -> str:
+    """.7z e .rar: lista o conteúdo e lê cada arquivo na memória, como no ZIP."""
+    def visivel(nome):
+        return not any(_escondido(p) for p in nome.replace("\\", "/").split("/") if p != "..")
+
+    def aceitar(nome, tamanho):
+        extensao = Path(nome).suffix.lower()
+        return visivel(nome) and extensao not in peca_audio.SONS and extensao not in (".zip", ".7z", ".rar")
+
+    nomes, conteudo = peca_formatos.abrir_compactado(caminho, final, aceitar, LIMITE_ANEXO)
+
+    def blocos():
+        yield f"## Arquivos dentro do {final[1:].upper()}\n" + "\n".join([n for n in nomes if visivel(n)][:1000])
+        for nome, dados in conteudo:
+            try:
+                texto = _anexo(Path(nome).suffix.lower(), dados, limite, 1)
+            except Exception:
+                texto = None
+            if texto:
+                yield f"## {nome}\n{texto}"
+
+    return _juntar(blocos(), limite)
+
+
 def _bytes(fonte, maximo: int) -> bytes:
     with open(fonte, "rb") as arquivo:
         return arquivo.read(maximo)
@@ -631,7 +655,9 @@ DOCUMENTOS = {
     ".xlsx": _excel, ".xlsm": _excel, ".xls": peca_formatos.excel_antigo, ".doc": peca_formatos.word_antigo, ".ppt": peca_formatos.powerpoint_antigo,
     ".pptx": _powerpoint,
     ".eml": _email, ".epub": _epub,
-    ".msg": _outlook, ".rtf": _rtf, ".zip": _compactado, ".html": _html, ".htm": _html,
+    ".msg": _outlook, ".rtf": _rtf, ".zip": _compactado,
+    ".7z": lambda c, l: _outro_compactado(c, l, ".7z"), ".rar": lambda c, l: _outro_compactado(c, l, ".rar"),
+    ".html": _html, ".htm": _html,
     ".odt": _libreoffice, ".ods": _libreoffice, ".odp": _libreoffice,
     **dict.fromkeys(FOTOS, _foto),
 }

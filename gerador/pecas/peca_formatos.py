@@ -1,7 +1,10 @@
 """Formatos antigos e especiais. Tudo é lido na memória: nada é gravado."""
 import io
+import os
 import re
 import struct
+import subprocess
+from pathlib import Path
 
 MAXIMO = 60_000_000      # bytes de um arquivo lido inteiro
 
@@ -124,3 +127,62 @@ def powerpoint_antigo(fonte, limite: int) -> str:
 
     andar(0, len(dados), 0)
     return "\n".join(textos)
+
+
+def _tirar_do_rar(caminho, nome: str, tamanho: int) -> bytes | None:
+    """Usa o descompactador que já vem com o Windows, mandando o item para a memória."""
+    tar = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "tar.exe"
+    padrao = re.sub(r"([\[\]*?\\])", r"\\\1", nome)      # o tar trata [ ] * ? como curingas
+    saida = subprocess.run([str(tar), "-xOf", str(caminho), "--", padrao], capture_output=True, timeout=60,
+                           stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return saida.stdout if saida.returncode == 0 and len(saida.stdout) == tamanho else None
+
+
+def abrir_compactado(fonte, final: str, aceitar, maximo_item: int, maximo_total: int = 200_000_000):
+    """Lista um .7z ou .rar e devolve, na memória, o que aceitar(nome, tamanho) escolher.
+
+    Devolve (nomes, [(nome, conteudo)]). Nada é extraído para o disco."""
+    def escolher(itens):
+        escolhidos, gasto = [], 0
+        for nome, tamanho in itens[:200]:
+            if tamanho <= maximo_item and aceitar(nome, tamanho):
+                gasto += tamanho
+                if gasto > maximo_total:
+                    break
+                escolhidos.append(nome)
+        return escolhidos
+
+    if final == ".rar":
+        import rarfile
+
+        if isinstance(fonte, io.BytesIO):   # exigiria gravar um arquivo temporário
+            raise ValueError("RAR dentro de outro arquivo não é aberto.")
+        with rarfile.RarFile(fonte) as pacote:
+            if pacote.needs_password():
+                raise ValueError("Arquivo com senha.")
+            tamanhos = {i.filename: i.file_size for i in pacote.infolist() if not i.is_dir()}
+        itens = list(tamanhos.items())
+        conteudo = []
+        for nome in escolher(itens):
+            dados = _tirar_do_rar(fonte, nome, tamanhos[nome])
+            if dados is not None:       # um item estragado não derruba os outros
+                conteudo.append((nome, dados))
+    else:
+        import py7zr
+        from py7zr.io import BytesIOFactory
+
+        with py7zr.SevenZipFile(fonte) as pacote:
+            if pacote.needs_password():
+                raise ValueError("Arquivo com senha.")
+            itens = [(i.filename, i.uncompressed) for i in pacote.list() if not i.is_directory]
+            escolhidos = escolher(itens)
+            fabrica = BytesIOFactory(maximo_item)
+            if escolhidos:
+                pacote.extract(targets=escolhidos, factory=fabrica)
+            conteudo = []
+            for nome in escolhidos:
+                produto = fabrica.products.get(nome)
+                if produto is not None:
+                    produto.seek(0)
+                    conteudo.append((nome, produto.read()))
+    return [nome for nome, _ in itens], conteudo
