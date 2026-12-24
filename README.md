@@ -53,7 +53,7 @@ To remove it, double-click `remover.bat`. Your files stay where they are.
 - **One-click packages:** `instalador/pacotes/*.mcpb`, installed from Claude (Settings → Extensions → Advanced settings → Install extension).
 - **VS Code and Cursor:** the installer offers to connect them.
 - **Remote use:** set `MCPRO_CHAVE` (24+ characters) and run `server.py ... --porta 8000`. It listens on this computer only; publish it behind HTTPS.
-- **Visual builder:** double-click `abrir.bat` (needs Python). It builds folder and SQLite connections.
+- **Visual builder:** double-click `abrir.bat` (needs Python). It builds folder, SQLite, API and website connections and shows the code.
 - [Test checklist](ROTEIRO-TESTE.md)
 
 ## Status and limits
