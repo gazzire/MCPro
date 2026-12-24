@@ -34,5 +34,11 @@ class ExcelAntigo(Base):
             self.assertIn(esperado, texto)
 
 
+class WordAntigo(unittest.TestCase):
+    def test_tira_codigos_de_campo_e_sinais_do_word(self):
+        cru = "Página \x13 PAGE \x141\x15\rCélula\x07Outra\x07\rFim\x0c"
+        self.assertEqual(peca_pasta.peca_formatos._limpar_word(cru), "Página 1\nCélula\tOutra\t\nFim")
+
+
 if __name__ == "__main__":
     unittest.main()
