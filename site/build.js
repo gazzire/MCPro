@@ -11,7 +11,7 @@
                  tabelas: 'list_tables', consultar: 'query_database', api: 'api_get', web: 'read_page'};
   // Peças e pacotes que só o leitor de pastas usa.
   const EXTRAS = ['peca_ocr', 'peca_imagem', 'peca_audio', 'peca_formatos'];
-  const FOLDER_DEPS = ["pypdf>=6,<7", "python-docx>=1.2,<2", "pillow>=11", "olefile>=0.47", "striprtf>=0.0.26", "xlrd>=2,<3", "faster-whisper>=1.1", "av>=15,<17", "pypdfium2>=4,<6", "winrt-runtime>=3; sys_platform == 'win32'", "winrt-windows-foundation>=3; sys_platform == 'win32'", "winrt-windows-foundation-collections>=3; sys_platform == 'win32'", "winrt-windows-globalization>=3; sys_platform == 'win32'", "winrt-windows-graphics-imaging>=3; sys_platform == 'win32'", "winrt-windows-media-ocr>=3; sys_platform == 'win32'", "winrt-windows-storage-streams>=3; sys_platform == 'win32'", "lxml"];
+  const FOLDER_DEPS = ["pypdf>=6,<7", "python-docx>=1.2,<2", "pillow>=11", "olefile>=0.47", "striprtf>=0.0.26", "rarfile>=4,<5", "py7zr>=1,<2", "xlrd>=2,<3", "faster-whisper>=1.1", "av>=15,<17", "pypdfium2>=4,<6", "winrt-runtime>=3; sys_platform == 'win32'", "winrt-windows-foundation>=3; sys_platform == 'win32'", "winrt-windows-foundation-collections>=3; sys_platform == 'win32'", "winrt-windows-globalization>=3; sys_platform == 'win32'", "winrt-windows-graphics-imaging>=3; sys_platform == 'win32'", "winrt-windows-media-ocr>=3; sys_platform == 'win32'", "winrt-windows-storage-streams>=3; sys_platform == 'win32'", "lxml"];
   const FIELD = {
     folder: {en: ['Folder Claude may read', 'Pick one folder. Claude only reads it.'],
              pt: ['Pasta que o Claude pode ler', 'Escolha uma pasta. O Claude só lê.']},

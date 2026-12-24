@@ -47,5 +47,32 @@ class PowerPointAntigo(Base):
             self.assertIn(esperado, texto)
 
 
+class Compactados(Base):
+    def conferir(self, texto):
+        for esperado in ("MARCARAR com acentuação", "MARCASUB 42", "MARCACOMPRIMIDO", "notas ação.txt", "## relatório [grande] ação.txt"):
+            self.assertIn(esperado, texto)
+        self.assertNotIn("SEGREDO-NAO-PODE", texto)
+        self.assertNotIn("chave.key", texto)
+
+    def test_rar_feito_pelo_winrar(self):
+        self.conferir(self.texto("compactado.rar"))
+
+    def test_7z_sem_gravar_nada_no_disco(self):
+        import py7zr
+
+        with py7zr.SevenZipFile(self.pasta / "a.7z", "w") as pacote:
+            pacote.writestr("Contrato MARCARAR com acentuação", "notas ação.txt")
+            pacote.writestr("valor MARCASUB 42", "sub/dentro.csv")
+            pacote.writestr("linha MARCACOMPRIMIDO\\n" * 60, "relatório [grande] ação.txt")
+            pacote.writestr("SEGREDO-NAO-PODE", "chave.key")
+        antes, aqui = os.listdir(self.pasta), os.getcwd()
+        os.chdir(self.pasta)
+        try:
+            self.conferir(self.texto("a.7z"))
+        finally:
+            os.chdir(aqui)
+        self.assertEqual(os.listdir(self.pasta), antes)
+
+
 if __name__ == "__main__":
     unittest.main()
