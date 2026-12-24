@@ -60,7 +60,7 @@ def codigo_do_servidor(desenho: dict) -> str:
         "from fastmcp import FastMCP",
         *(["from fastmcp.utilities.types import Image"] if desenho["tipo"] == "pasta" else []),
         "",
-        *[f"import {peca}" for peca in modulos(desenho) if peca not in ("peca_ocr", "peca_audio")],
+        *[f"import {peca}" for peca in modulos(desenho) if peca not in ("peca_ocr", "peca_audio", "peca_formatos")],
         "",
         f"ALVO = Path({desenho['caminho']!r})",
         f"servidor = FastMCP({desenho['nome_servidor']!r})",
@@ -75,7 +75,7 @@ def codigo_do_servidor(desenho: dict) -> str:
 
 def modulos(desenho: dict) -> list[str]:
     """Os arquivos de peça que o servidor precisa."""
-    return [modulo(desenho)] + (["peca_ocr", "peca_imagem", "peca_audio"] if desenho["tipo"] == "pasta" else [])
+    return [modulo(desenho)] + (["peca_ocr", "peca_imagem", "peca_audio", "peca_formatos"] if desenho["tipo"] == "pasta" else [])
 
 
 def nomes(funcoes: list[dict]) -> list[tuple[str, str]]:
@@ -94,7 +94,7 @@ def gerar(desenho: dict, destino: Path) -> Path:
     servidor = destino / "server.py"
     servidor.write_text(codigo_do_servidor(desenho), encoding="utf-8")
     origens = {"peca_pasta": "pasta", "peca_banco": "banco", "peca_ocr": "peca_ocr", "peca_imagem": "imagem",
-               "peca_audio": "peca_audio"}
+               "peca_audio": "peca_audio", "peca_formatos": "peca_formatos"}
     for peca in modulos(desenho):
         shutil.copyfile(PECAS / f"{origens[peca]}.py", destino / f"{peca}.py")
     return servidor

@@ -43,7 +43,7 @@ PECAS = {
 
 EXTENSOES_BANCO = (".db", ".sqlite", ".sqlite3", ".db3")
 RESERVADOS = ("servidor", "Path", "FastMCP", "Image", "peca_pasta", "peca_banco", "peca_ocr",
-              "peca_imagem", "peca_audio", "ALVO")
+              "peca_imagem", "peca_audio", "peca_formatos", "ALVO")
 
 
 def pecas_de(tipo: str) -> dict:

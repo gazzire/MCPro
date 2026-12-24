@@ -77,7 +77,8 @@ class Site(unittest.TestCase):
     def test_as_pecas_do_site_sao_as_testadas(self):
         for origem, copia in (("pasta.py", "peca_pasta.py"), ("banco.py", "peca_banco.py"),
                               ("peca_ocr.py", "peca_ocr.py"), ("imagem.py", "peca_imagem.py"),
-                              ("peca_audio.py", "peca_audio.py")):
+                              ("peca_audio.py", "peca_audio.py"),
+                              ("peca_formatos.py", "peca_formatos.py")):
             self.assertEqual((RAIZ / "gerador" / "pecas" / origem).read_text(encoding="utf-8"),
                              (SITE / "pacote" / copia).read_text(encoding="utf-8"))
 

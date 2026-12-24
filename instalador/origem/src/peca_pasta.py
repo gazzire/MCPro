@@ -20,6 +20,10 @@ try:
     import peca_audio
 except ImportError:
     from . import peca_audio
+try:
+    import peca_formatos
+except ImportError:
+    from . import peca_formatos
 
 LIMITE_ARQUIVOS = 5000
 LIMITE_LEITURA = 100_000          # caracteres devolvidos por parte
@@ -624,7 +628,7 @@ def _decodificar(dados: bytes) -> str | None:
 
 DOCUMENTOS = {
     ".pdf": _pdf, ".docx": _word, ".idml": _idml,
-    ".xlsx": _excel, ".xlsm": _excel, ".pptx": _powerpoint,
+    ".xlsx": _excel, ".xlsm": _excel, ".xls": peca_formatos.excel_antigo, ".pptx": _powerpoint,
     ".eml": _email, ".epub": _epub,
     ".msg": _outlook, ".rtf": _rtf, ".zip": _compactado, ".html": _html, ".htm": _html,
     ".odt": _libreoffice, ".ods": _libreoffice, ".odp": _libreoffice,
