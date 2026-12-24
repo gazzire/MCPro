@@ -86,6 +86,7 @@ class GerarETestar(Base):
         receita = (destino / "receita.json").read_text(encoding="utf-8")
         self.assertNotIn("documentos", receita)   # receita não leva caminho pessoal
         self.assertEqual(len(json.loads(receita)["funcoes"]), 3)
+        self.assertEqual(resultado["codigo"], (destino / "server.py").read_text(encoding="utf-8"))
         with zipfile.ZipFile(destino / "teste.mcpb") as pacote:
             self.assertEqual(set(pacote.namelist()), {"manifest.json", "pyproject.toml",
                                                       "src/server.py", "src/peca_pasta.py",

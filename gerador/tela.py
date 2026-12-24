@@ -12,7 +12,7 @@ from . import desenho, ligacoes, testador
 
 RAIZ = Path(__file__).resolve().parent.parent
 PAGINA = Path(__file__).with_name("tela.html")
-SAIDA = RAIZ / "servidores"
+SAIDA = Path(os.environ.get("MCPRO_SERVIDORES") or RAIZ / "servidores")
 TOKEN = secrets.token_urlsafe(24)   # impede que outro site dê ordens ao aplicativo
 
 def _janela(titulo: str, pedido: str) -> str:

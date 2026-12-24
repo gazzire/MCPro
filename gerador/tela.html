@@ -19,6 +19,7 @@
   .erro { color: #dc2626; font-weight: 600; } .ok { color: #16a34a; }
   small { opacity: .75; display: block; font-size: .85em; }
   .cartao, .erro, .ok { overflow-wrap: anywhere; }
+  pre { font-size: .7em; line-height: 1.4; overflow: auto; max-height: 360px; border: 1px solid var(--linha); border-radius: 8px; padding: 10px; }
   summary { cursor: pointer; font-size: .85em; opacity: .75; }
   .janela { border: 2px solid var(--linha); border-radius: 10px; overflow: hidden; margin: 8px 0; }
   .barra { background: #8883; padding: 4px 12px; font-size: .8em; }
@@ -218,13 +219,24 @@ function instalacao(nome, pecas) {
   return bloco;
 }
 
+// O código é mostrado como texto puro, para quem quiser ver ou levar embora.
+function codigoFeito(r) {
+  const bloco = criar('details', '', 'cartao');
+  const copiar = criar('button', 'Copiar o código');
+  copiar.onclick = () => navigator.clipboard.writeText(r.codigo).then(() => copiar.textContent = 'Copiado');
+  bloco.append(criar('summary', 'Ver o código do seu servidor'), criar('small', 'Fica em ' + r.destino + ', no arquivo server.py.'),
+    copiar, criar('pre', r.codigo));
+  return bloco;
+}
+
 function resultado(r, nome, pecas) {
   const titulo = criar('h2', r.aprovado ? 'Pronto. Agora é instalar no Claude.' : 'Não deu certo.');
   const testes = criar('details');
   testes.open = !r.aprovado;
   testes.append(criar('summary', r.aprovado ? 'Tudo foi testado. Ver os testes' : 'Ver o que falhou'),
     ...r.resultados.map(t => criar('p', `${t.passou ? 'Passou' : 'Falhou'}: ${t.detalhe}`, t.passou ? 'ok' : 'erro')));
-  $('resultado').replaceChildren(titulo, testes, r.aprovado ? instalacao(nome, pecas) : criar('p', 'Nada foi preparado.'));
+  $('resultado').replaceChildren(titulo, testes, r.aprovado ? instalacao(nome, pecas) : criar('p', 'Nada foi preparado.'),
+                                ...(r.aprovado ? [codigoFeito(r)] : []));
   mostrar(4);
   carregarSalvas();
 }

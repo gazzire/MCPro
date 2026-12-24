@@ -145,4 +145,5 @@ def criar(desenho: dict, raiz_saida: Path, revisao: int = 0) -> dict:
     if destino.exists():
         shutil.rmtree(destino)
     novo.rename(destino)
-    return {"aprovado": True, "resultados": resultados, "destino": str(destino)}
+    return {"aprovado": True, "resultados": resultados, "destino": str(destino),
+            "codigo": (destino / "server.py").read_text(encoding="utf-8")}
