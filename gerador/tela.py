@@ -38,15 +38,16 @@ def propor(pedido: dict) -> dict:
     return {"funcoes": propositor(descricao, tipo)}
 
 
-def gerar(pedido: dict) -> dict:
+def gerar(pedido: dict, raiz: Path | None = None) -> dict:
+    raiz = raiz or SAIDA
     limpo = desenho.validar(pedido)
-    destino = SAIDA / limpo["nome_servidor"]
+    destino = raiz / limpo["nome_servidor"]
     anterior = testador.ler_local(destino)
     if anterior and anterior["caminho"] != limpo["caminho"]:
         raise ValueError("Já existe uma ligação com esse nome, para outro lugar. "
                          "Mude o nome em \"Mudar o nome desta ligação\".")
     revisao = anterior.get("revisao", 0) + 1 if anterior else 0
-    return testador.criar(limpo, SAIDA, revisao)
+    return testador.criar(limpo, raiz, revisao)
 
 
 def escolher(pedido: dict) -> dict:
