@@ -470,6 +470,12 @@ if ($Usar -contains 'banco') { $ligacoes['mcpro-banco'] = New-Ligacao 'tabelas,c
 if ($Usar -contains 'api') { $ligacoes['mcpro-api'] = New-Ligacao 'api' $Api $SenhaApi 'api' }
 if ($Usar -contains 'site') { $ligacoes['mcpro-site'] = New-Ligacao 'web' $Site $null $null }
 
+# Criar servidores por conversa: em uma ligacao so, para a ferramenta nao aparecer repetida
+if ($ligacoes.Count -and (Test-Path (Join-Path $Destino 'gerador\conversa.py'))) {
+    $primeira = $ligacoes[0]
+    $primeira.args[2] = "$($primeira.args[2]),criar"
+}
+
 foreach ($n in $NOMES + 'mcpro-teste') { $j.mcpServers.PSObject.Properties.Remove($n) }
 foreach ($n in $ligacoes.Keys) { $j.mcpServers | Add-Member -NotePropertyName $n -NotePropertyValue $ligacoes[$n] }
 Save-Config $j

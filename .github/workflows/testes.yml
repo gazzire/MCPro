@@ -16,6 +16,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python -m unittest testes.test_gerador testes.test_site testes.test_fontes testes.test_leitura -v
+      - run: python -m unittest testes.test_gerador testes.test_site testes.test_fontes testes.test_leitura testes.test_conversa -v
         env:
           PYTHONUTF8: "1"
