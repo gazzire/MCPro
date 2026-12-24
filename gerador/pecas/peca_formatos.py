@@ -186,3 +186,70 @@ def abrir_compactado(fonte, final: str, aceitar, maximo_item: int, maximo_total:
                     produto.seek(0)
                     conteudo.append((nome, produto.read()))
     return [nome for nome, _ in itens], conteudo
+
+
+def _descomprimir_palm(dados: bytes) -> bytes:
+    """Compressão PalmDOC, a usada pela maioria dos .mobi."""
+    saida, i = bytearray(), 0
+    while i < len(dados):
+        c = dados[i]
+        i += 1
+        if 1 <= c <= 8:                     # os próximos c bytes, como estão
+            saida += dados[i:i + c]
+            i += c
+        elif c < 0x80:
+            saida.append(c)
+        elif c >= 0xC0:                     # espaço seguido de uma letra
+            saida += bytes((32, c ^ 0x80))
+        elif i < len(dados):                # repetição de um trecho anterior
+            par = (c << 8) | dados[i]
+            i += 1
+            distancia, tamanho = (par >> 3) & 0x7FF, (par & 7) + 3
+            if 0 < distancia <= len(saida):
+                for _ in range(tamanho):
+                    saida.append(saida[-distancia])
+    return bytes(saida)
+
+
+def _sem_sobras(registro: bytes, sinais: int) -> bytes:
+    """Tira os dados extras que alguns .mobi penduram no fim de cada pedaço."""
+    for bit in range(15, 0, -1):
+        if sinais & (1 << bit):
+            tamanho = 0
+            for byte in registro[-4:]:
+                if byte & 0x80:
+                    tamanho = 0
+                tamanho = (tamanho << 7) | (byte & 0x7F)
+            registro = registro[:-tamanho] if tamanho else registro
+    if sinais & 1 and registro:
+        registro = registro[:-((registro[-1] & 3) + 1)]
+    return registro
+
+
+def mobi(fonte, limite: int) -> str:
+    """E-book .mobi sem proteção. Devolve o HTML do livro, para quem chama tirar as marcas."""
+    dados = bytes_de(fonte)
+    if dados[60:68] not in (b"BOOKMOBI", b"TEXtREAd"):
+        return ""
+    quantos = struct.unpack_from(">H", dados, 76)[0]
+    inicios = [struct.unpack_from(">I", dados, 78 + 8 * n)[0] for n in range(quantos)] + [len(dados)]
+    cabeca = dados[inicios[0]:inicios[1]]
+    compressao, _, _, pedacos, _, protegido = struct.unpack_from(">HHIHHH", cabeca, 0)
+    if protegido:
+        raise ValueError("E-book protegido.")
+    if compressao not in (1, 2):
+        raise ValueError("Este .mobi usa uma compressão que não é lida.")
+    codigo, sinais = "cp1252", 0
+    if cabeca[16:20] == b"MOBI" and len(cabeca) >= 32:
+        tamanho = struct.unpack_from(">I", cabeca, 20)[0]
+        if struct.unpack_from(">I", cabeca, 28)[0] == 65001:
+            codigo = "utf-8"
+        if tamanho >= 0xE4 and len(cabeca) >= 0xF4:
+            sinais = struct.unpack_from(">H", cabeca, 0xF2)[0]
+    texto = bytearray()
+    for n in range(1, min(pedacos + 1, quantos)):
+        registro = _sem_sobras(dados[inicios[n]:inicios[n + 1]], sinais)
+        texto += _descomprimir_palm(registro) if compressao == 2 else registro
+        if len(texto) > 4 * limite:
+            break
+    return texto.decode(codigo, errors="replace")
