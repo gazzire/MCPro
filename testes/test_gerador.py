@@ -203,6 +203,11 @@ class ConstrutorDeEndereco(Base):
             self.assertEqual(set(pacote.namelist()), {"manifest.json", "pyproject.toml",
                                                       "src/server.py", "src/peca_api.py"})
 
+    def test_site(self):
+        destino = self.criar("site", "pagina", "ler_pagina", "https://example.com")
+        with zipfile.ZipFile(destino / "teste.mcpb") as pacote:
+            self.assertIn("lxml", pacote.read("pyproject.toml").decode())
+
     def test_api_recusa_endereco_inseguro(self):
         for ruim in ("http://example.com", "https://usuario:x@example.com", "file:///c:/x", "example.com"):
             with self.assertRaises(ValueError, msg=ruim):

@@ -20,7 +20,7 @@ def empacotar(desenho: dict, destino: Path, revisao: int = 0) -> Path:
     """Cria o .mcpb dentro de destino. A revisão sobe a cada conserto, para o Claude atualizar."""
     nome = desenho["nome_servidor"]
     versao = f"0.1.{revisao}"
-    o_que = {"banco": "o banco de dados", "api": "a API"}.get(desenho["tipo"], "a pasta")
+    o_que = {"banco": "o banco de dados", "api": "a API", "site": "o site"}.get(desenho["tipo"], "a pasta")
     manifesto = {
         "manifest_version": "0.4",
         "name": nome,
@@ -37,7 +37,7 @@ def empacotar(desenho: dict, destino: Path, revisao: int = 0) -> Path:
         "tools": [{"name": nome_, "description": descricao} for nome_, descricao in nomes(desenho["funcoes"])],
         "compatibility": {"platforms": ["win32", "darwin"], "runtimes": {"python": ">=3.12"}},
     }
-    dependencias = [FASTMCP] + (DA_PASTA if desenho["tipo"] == "pasta" else [])
+    dependencias = [FASTMCP] + {"pasta": DA_PASTA, "site": ["lxml"]}.get(desenho["tipo"], [])
     projeto = (f'[project]\nname = "{nome}"\nversion = "{versao}"\n'
                f'requires-python = ">=3.12"\ndependencies = {json.dumps(dependencias)}\n')
 

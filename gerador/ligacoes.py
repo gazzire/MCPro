@@ -37,7 +37,7 @@ def conferir(raiz: Path, nome) -> dict:
     try:
         limpo = desenho.validar(guardado)
     except ValueError as erro:
-        o_que = {"banco": "O banco de dados", "api": "A API"}.get(guardado["tipo"], "A pasta")
+        o_que = {"banco": "O banco de dados", "api": "A API", "site": "O site"}.get(guardado["tipo"], "A pasta")
         return {"certo": False, "precisa_caminho": True,
                 "problema": f"{o_que} não está mais em {guardado['caminho']}, ou mudou. {erro}"}
 

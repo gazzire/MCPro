@@ -32,7 +32,7 @@
 </head>
 <body>
 <h1>MCPro</h1>
-<p>Libere uma pasta, um banco de dados ou uma API para o Claude. Depois é só perguntar a ele.</p>
+<p>Libere uma pasta, um banco de dados, uma API ou um site para o Claude. Depois é só perguntar a ele.</p>
 
 <section id="passo1">
   <p class="contador">Passo 1 de 4</p>
@@ -40,9 +40,10 @@
   <label><input type="radio" name="tipo" value="pasta" checked> Uma pasta com arquivos</label><br>
   <label><input type="radio" name="tipo" value="banco"> Um banco de dados (arquivo SQLite, terminado em .db ou .sqlite)</label><br>
   <label><input type="radio" name="tipo" value="api"> Uma API (endereço https:// que responde dados, sem chave)</label><br>
+  <label><input type="radio" name="tipo" value="site"> Um site (o Claude lê as páginas dele)</label><br>
   <button class="principal" id="escolher">Escolher</button>
   <small id="rotulo_caminho">Ou cole aqui o endereço:</small>
-  <input type="text" id="caminho" aria-label="Endereço da pasta, do banco de dados ou da API">
+  <input type="text" id="caminho" aria-label="Endereço da pasta, do banco de dados, da API ou do site">
   <button class="principal" id="ir2">Continuar</button>
   <div id="salvas"></div>
 </section>
@@ -82,9 +83,9 @@
 const $ = id => document.getElementById(id);
 const TITULOS = {listar: 'Ver a lista dos arquivos', ler: 'Abrir e ler um arquivo', buscar: 'Procurar por assunto',
                  tabelas: 'Ver quais tabelas existem', consultar: 'Consultar tudo o que está nas tabelas',
-                 pedir: 'Consultar a API'};
+                 pedir: 'Consultar a API', pagina: 'Abrir e ler uma página do site'};
 const tipo = () => document.querySelector('input[name=tipo]:checked').value;
-const ENDERECOS = ['api'];      // tipos que são um endereço: não há janela para escolher
+const ENDERECOS = ['api', 'site'];      // tipos que são um endereço: não há janela para escolher
 
 function ajustarTipo() {
   const endereco = ENDERECOS.includes(tipo());
@@ -175,6 +176,7 @@ $('propor').onclick = async () => {
 
 // O exemplo só pede o que a pessoa deixou marcado.
 function exemplo(pecas) {
+  if (pecas.includes('pagina')) return 'Leia o site e resuma o que tem na primeira página.';
   if (pecas.includes('pedir')) return 'Consulte a API e resuma o que ela responde.';
   if (pecas.includes('consultar')) return 'O que tem no meu banco de dados? Faça um resumo.';
   if (pecas.includes('tabelas')) return 'Quais tabelas tem no meu banco de dados?';
