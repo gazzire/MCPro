@@ -4,6 +4,8 @@
 
 **Let Claude read your files, databases and sites. It only reads: nothing is changed, deleted or sent by MCPro.**
 
+![tests](../../actions/workflows/testes.yml/badge.svg)
+
 <a href="../../archive/refs/heads/main.zip"><img src="docs/download-en.png" alt="Download MCPro" width="320"></a>
 
 [Get started](#get-started) · [What it reads](#what-it-reads) · [Safety](#safety) · [Português](#português)
