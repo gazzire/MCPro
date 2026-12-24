@@ -188,5 +188,26 @@ class Tela(unittest.TestCase):
         erro.exception.close()
 
 
+class ConstrutorDeEndereco(Base):
+    def criar(self, tipo, peca, nome, endereco):
+        pedido = {"tipo": tipo, "nome_servidor": "teste", "caminho": endereco,
+                  "funcoes": [{"peca": peca, "nome": nome, "descricao": "Lê."}]}
+        resultado = testador.criar(desenho.validar(pedido), self.base / "saida")
+        self.assertTrue(resultado["aprovado"], resultado["resultados"])
+        self.assertIn(f"ALVO = '{endereco}'", resultado["codigo"])
+        return Path(resultado["destino"])
+
+    def test_api(self):
+        destino = self.criar("api", "pedir", "consultar_api", "https://example.com/v1")
+        with zipfile.ZipFile(destino / "teste.mcpb") as pacote:
+            self.assertEqual(set(pacote.namelist()), {"manifest.json", "pyproject.toml",
+                                                      "src/server.py", "src/peca_api.py"})
+
+    def test_api_recusa_endereco_inseguro(self):
+        for ruim in ("http://example.com", "https://usuario:x@example.com", "file:///c:/x", "example.com"):
+            with self.assertRaises(ValueError, msg=ruim):
+                desenho.validar_caminho("api", ruim)
+
+
 if __name__ == "__main__":
     unittest.main()

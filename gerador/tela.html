@@ -32,16 +32,17 @@
 </head>
 <body>
 <h1>MCPro</h1>
-<p>Libere uma pasta ou um banco de dados para o Claude. Depois é só perguntar a ele.</p>
+<p>Libere uma pasta, um banco de dados ou uma API para o Claude. Depois é só perguntar a ele.</p>
 
 <section id="passo1">
   <p class="contador">Passo 1 de 4</p>
   <h2>O que o Claude pode olhar?</h2>
   <label><input type="radio" name="tipo" value="pasta" checked> Uma pasta com arquivos</label><br>
   <label><input type="radio" name="tipo" value="banco"> Um banco de dados (arquivo SQLite, terminado em .db ou .sqlite)</label><br>
+  <label><input type="radio" name="tipo" value="api"> Uma API (endereço https:// que responde dados, sem chave)</label><br>
   <button class="principal" id="escolher">Escolher</button>
-  <small>Ou cole aqui o endereço:</small>
-  <input type="text" id="caminho" aria-label="Endereço da pasta ou do banco de dados">
+  <small id="rotulo_caminho">Ou cole aqui o endereço:</small>
+  <input type="text" id="caminho" aria-label="Endereço da pasta, do banco de dados ou da API">
   <button class="principal" id="ir2">Continuar</button>
   <div id="salvas"></div>
 </section>
@@ -80,8 +81,18 @@
 <script>
 const $ = id => document.getElementById(id);
 const TITULOS = {listar: 'Ver a lista dos arquivos', ler: 'Abrir e ler um arquivo', buscar: 'Procurar por assunto',
-                 tabelas: 'Ver quais tabelas existem', consultar: 'Consultar tudo o que está nas tabelas'};
+                 tabelas: 'Ver quais tabelas existem', consultar: 'Consultar tudo o que está nas tabelas',
+                 pedir: 'Consultar a API'};
 const tipo = () => document.querySelector('input[name=tipo]:checked').value;
+const ENDERECOS = ['api'];      // tipos que são um endereço: não há janela para escolher
+
+function ajustarTipo() {
+  const endereco = ENDERECOS.includes(tipo());
+  $('escolher').hidden = endereco;
+  $('rotulo_caminho').textContent = endereco
+    ? 'Cole o endereço (https://...). Se a API pede chave, use a instalação normal do MCPro.'
+    : 'Ou cole aqui o endereço:';
+}
 
 function criar(tag, texto, classe) {
   const e = document.createElement(tag);
@@ -117,9 +128,12 @@ async function chamar(caminho, dados, botao, espera) {
   }
 }
 
+document.querySelectorAll('input[name=tipo]').forEach(r => r.onchange = ajustarTipo);
+
 // "C:\...\Meus Contratos" vira "meus-contratos"
 function nomeDaPasta(caminho) {
-  const ultima = caminho.replace(/["\\/]+$/, '').split(/[\\/]/).pop().replace(/\.(db|sqlite3?|db3)$/i, '');
+  const site = caminho.match(/^https?:\/\/([^/:]+)/i);
+  const ultima = site ? site[1] : caminho.replace(/["\\/]+$/, '').split(/[\\/]/).pop().replace(/\.(db|sqlite3?|db3)$/i, '');
   const limpo = ultima.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 40);
   return limpo.length > 1 ? limpo : 'minha-pasta';
@@ -161,6 +175,7 @@ $('propor').onclick = async () => {
 
 // O exemplo só pede o que a pessoa deixou marcado.
 function exemplo(pecas) {
+  if (pecas.includes('pedir')) return 'Consulte a API e resuma o que ela responde.';
   if (pecas.includes('consultar')) return 'O que tem no meu banco de dados? Faça um resumo.';
   if (pecas.includes('tabelas')) return 'Quais tabelas tem no meu banco de dados?';
   if (pecas.includes('buscar')) return 'Procure na minha pasta o que fala de aluguel.';
@@ -255,6 +270,7 @@ function reabrir(l) {
   document.querySelector(`input[name=tipo][value=${l.tipo}]`).checked = true;
   $('caminho').value = l.caminho;
   $('nome').value = l.nome_servidor;
+  ajustarTipo();
   mostrarItens(l.funcoes);
 }
 

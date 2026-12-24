@@ -9,7 +9,9 @@ import shutil
 import sqlite3
 import sys
 import tempfile
-from contextlib import closing
+import threading
+from contextlib import closing, contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from fastmcp import Client
@@ -18,6 +20,36 @@ from fastmcp.client.transports import StdioTransport
 from . import construtor, empacotador
 
 SEGREDO = "conteudo-que-nao-pode-sair"
+
+
+class _Exemplo(BaseHTTPRequestHandler):
+    """Uma API de mentira, neste computador, onde a resposta certa é conhecida."""
+
+    def do_GET(self):
+        corpo = b'{"assunto": "aluguel da sala", "valor": 1500}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def log_message(self, *_):
+        pass
+
+
+@contextmanager
+def _exemplo(base: Path, tipo: str):
+    """O que o ensaio vai ler: uma pasta, um banco ou um endereço deste computador."""
+    if tipo not in construtor.ENDERECOS:
+        yield str(_montar_exemplo(base, tipo))
+        return
+    servidor = ThreadingHTTPServer(("127.0.0.1", 0), _Exemplo)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{servidor.server_port}"
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
 
 
 def _montar_exemplo(base: Path, tipo: str) -> Path:
@@ -65,6 +97,12 @@ async def _provar(cliente: Client, funcao: dict) -> str:
         dados = (await cliente.call_tool(nome, {})).data
         assert dados["tabelas"] == [{"nome": "contratos", "colunas": ["assunto", "valor"]}], "tabelas erradas"
         return "Mostrou a tabela de exemplo e suas colunas."
+    if peca == "pedir":
+        dados = (await cliente.call_tool(nome, {"caminho": "contratos"})).data
+        assert "aluguel da sala" in dados["conteudo"], "não trouxe a resposta certa"
+        for fora in ("https://example.com/x", "../segredo"):
+            assert await _recusa(cliente, nome, {"caminho": fora}), f"aceitou sair do endereço: {fora}"
+        return "Consultou o exemplo e recusou ir para outro endereço."
     consulta = "SELECT assunto, valor FROM contratos"
     dados = (await cliente.call_tool(nome, {"consulta": consulta})).data
     assert dados["linhas"] == [["aluguel da sala", 1500]], "consulta errada"
@@ -104,7 +142,7 @@ async def _chamar_de_verdade(servidor: Path, funcoes: list[dict], registro: Path
         if oferecidas != {n for n, _ in construtor.nomes(funcoes)}:
             raise RuntimeError("As funções gravadas não são as que você aprovou.")
         for funcao in funcoes:
-            if funcao["peca"] in ("listar", "tabelas"):
+            if funcao["peca"] in ("listar", "tabelas", "pedir"):
                 await cliente.call_tool(funcao["nome"], {})
 
 
@@ -126,9 +164,9 @@ def criar(desenho: dict, raiz_saida: Path, revisao: int = 0) -> dict:
     """Gera, testa e, só se passar, grava o servidor definitivo."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporaria:
         base = Path(temporaria)
-        ensaio = {**desenho, "caminho": str(_montar_exemplo(base, desenho["tipo"]))}
-        servidor = construtor.gerar(ensaio, base / "ensaio")
-        resultados = asyncio.run(_testar(servidor, desenho["funcoes"]))
+        with _exemplo(base, desenho["tipo"]) as alvo:
+            servidor = construtor.gerar({**desenho, "caminho": alvo}, base / "ensaio")
+            resultados = asyncio.run(_testar(servidor, desenho["funcoes"]))
 
     if not all(r["passou"] for r in resultados):
         return {"aprovado": False, "resultados": resultados, "destino": None}

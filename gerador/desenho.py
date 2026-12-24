@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from .pecas import api
+
 # O que cada peça sabe fazer, por tipo de ligação. O desenho só pode usar o que está aqui.
 PECAS = {
     "listar": {
@@ -39,17 +41,23 @@ PECAS = {
         "descricao": "Consulta o banco de dados com um comando SELECT (SQLite). Só lê.",
         "pistas": (),
     },
+    "pedir": {
+        "tipo": "api",
+        "nome": "consultar_api",
+        "descricao": "Faz uma consulta (GET) à API liberada. Só lê.",
+        "pistas": (),
+    },
 }
 
 EXTENSOES_BANCO = (".db", ".sqlite", ".sqlite3", ".db3")
 RESERVADOS = ("servidor", "Path", "FastMCP", "Image", "peca_pasta", "peca_banco", "peca_ocr",
-              "peca_imagem", "peca_audio", "peca_formatos", "ALVO")
+              "peca_imagem", "peca_audio", "peca_formatos", "peca_api", "ALVO")
 
 
 def pecas_de(tipo: str) -> dict:
     escolhidas = {p: d for p, d in PECAS.items() if d["tipo"] == tipo}
     if not escolhidas:
-        raise ValueError("Escolha ligar uma pasta ou um banco de dados.")
+        raise ValueError("Escolha ligar uma pasta, um banco de dados ou uma API.")
     return escolhidas
 
 
@@ -60,7 +68,9 @@ def validar_nome(nome) -> str:
     return nome
 
 
-def validar_caminho(tipo: str, texto) -> Path:
+def validar_caminho(tipo: str, texto) -> Path | str:
+    if tipo == "api":       # um endereço, não um arquivo deste computador
+        return api.base(str(texto).strip())
     caminho = Path(str(texto).strip().strip('"'))
     if tipo == "banco":
         if not caminho.is_absolute() or not caminho.is_file():
