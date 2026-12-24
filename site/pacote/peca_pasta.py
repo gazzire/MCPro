@@ -636,6 +636,10 @@ def _outro_compactado(caminho: Path, limite: int, final: str) -> str:
     return _juntar(blocos(), limite)
 
 
+def _mobi(caminho: Path, limite: int) -> str:
+    return _sem_marcas(peca_formatos.mobi(caminho, limite).encode("utf-8"))[:limite + 1]
+
+
 def _bytes(fonte, maximo: int) -> bytes:
     with open(fonte, "rb") as arquivo:
         return arquivo.read(maximo)
@@ -655,7 +659,7 @@ DOCUMENTOS = {
     ".xlsx": _excel, ".xlsm": _excel, ".xls": peca_formatos.excel_antigo, ".doc": peca_formatos.word_antigo, ".ppt": peca_formatos.powerpoint_antigo,
     ".pptx": _powerpoint,
     ".eml": _email, ".epub": _epub,
-    ".msg": _outlook, ".rtf": _rtf, ".zip": _compactado,
+    ".msg": _outlook, ".rtf": _rtf, ".mobi": _mobi, ".zip": _compactado,
     ".7z": lambda c, l: _outro_compactado(c, l, ".7z"), ".rar": lambda c, l: _outro_compactado(c, l, ".rar"),
     ".html": _html, ".htm": _html,
     ".odt": _libreoffice, ".ods": _libreoffice, ".odp": _libreoffice,

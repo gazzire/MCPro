@@ -2,6 +2,7 @@
 import io
 import os
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -72,6 +73,32 @@ class Compactados(Base):
         finally:
             os.chdir(aqui)
         self.assertEqual(os.listdir(self.pasta), antes)
+
+
+def montar_mobi(pedaco: bytes, compressao: int = 2, protegido: int = 0) -> bytes:
+    """Um .mobi mínimo, com um único pedaço de texto."""
+    cabeca = struct.pack(">HHIHHHH", compressao, 0, 100, 1, 4096, protegido, 0)
+    cabeca += b"MOBI" + struct.pack(">III", 116, 2, 65001) + bytes(100)
+    inicio = 78 + 16 + 2
+    registros = struct.pack(">IIII", inicio, 0, inicio + len(cabeca), 0)
+    return bytes(60) + b"BOOKMOBI" + bytes(8) + struct.pack(">H", 2) + registros + bytes(2) + cabeca + pedaco
+
+
+class Mobi(Base):
+    def gravar(self, *args):
+        (self.pasta / "livro.mobi").write_bytes(montar_mobi(*args))
+
+    def test_le_texto_comprimido_com_repeticao_e_acento(self):
+        # "<p>abc" literal, repetição "abc" (distância 3), espaço+letra e um bloco com acento
+        acento = "ção".encode("utf-8")
+        self.gravar(b"<p>abc" + bytes((0x80, 0x18)) + bytes((0xC0 | (ord("x") & 0x3F),)) + bytes((len(acento),)) + acento
+                    + b"</p>")
+        self.assertEqual(self.texto("livro.mobi").strip(), "abcabc xção")
+
+    def test_livro_protegido_nao_abre(self):
+        self.gravar(b"segredo", 1, 2)
+        with self.assertRaises(ValueError):
+            self.texto("livro.mobi")
 
 
 if __name__ == "__main__":
