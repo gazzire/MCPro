@@ -258,6 +258,13 @@ function Test-Ligacoes($nomes) {
     }
 }
 
+# Tela para montar o proprio servidor e ver o codigo (vem no ZIP, na pasta gerador)
+function Start-Construtor {
+    $env:MCPRO_SERVIDORES = Join-Path $HOME 'MCPro - meus servidores'
+    $env:PYTHONUTF8 = '1'
+    Start-Process $python -ArgumentList '-m', 'gerador.tela' -WorkingDirectory $Destino
+}
+
 # Janela final, com o botao Testar
 function Show-Fim($nomes) {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -276,6 +283,11 @@ function Show-Fim($nomes) {
             $testar.Enabled = $true
         })
     $f.Controls.AddRange(@($titulo, $dica, $caixa, $testar, $fechar))
+    if (Test-Path (Join-Path $Destino 'gerador\tela.py')) {
+        $criar = New-Object Windows.Forms.Button -Property @{ Left = 20; Top = 278; Width = 260; Height = 36; Text = (T 'Criar o meu (com o código)' 'Build my own (in Portuguese)') }
+        $criar.Add_Click({ Start-Construtor })
+        $f.Controls.Add($criar)
+    }
     $f.CancelButton = $fechar; $f.ActiveControl = $testar
     if ($FotoDoFim) {
         $f.Show(); $testar.PerformClick(); [Windows.Forms.Application]::DoEvents()
@@ -437,6 +449,14 @@ function New-Ligacao($pode, $alvo, $senha, $nomeSenha) {
         Remove-Item (Join-Path $Destino "senha-$nomeSenha.txt") -ErrorAction SilentlyContinue
     }
     [pscustomobject]$l
+}
+
+# Copia o construtor, quando o instalador veio com a pasta gerador
+$construtor = Join-Path $PSScriptRoot '..\gerador'
+if (Test-Path (Join-Path $construtor 'tela.py')) {
+    Remove-Item (Join-Path $Destino 'gerador') -Recurse -Force -ErrorAction SilentlyContinue
+    Copy-Item $construtor (Join-Path $Destino 'gerador') -Recurse
+    Copy-Item (Join-Path $PSScriptRoot '..\requirements.txt') $Destino -Force
 }
 
 $ligacoes = [ordered]@{}
