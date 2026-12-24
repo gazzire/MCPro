@@ -20,7 +20,7 @@ def empacotar(desenho: dict, destino: Path, revisao: int = 0) -> Path:
     """Cria o .mcpb dentro de destino. A revisão sobe a cada conserto, para o Claude atualizar."""
     nome = desenho["nome_servidor"]
     versao = f"0.1.{revisao}"
-    o_que = "o banco de dados" if desenho["tipo"] == "banco" else "a pasta"
+    o_que = {"banco": "o banco de dados", "api": "a API"}.get(desenho["tipo"], "a pasta")
     manifesto = {
         "manifest_version": "0.4",
         "name": nome,

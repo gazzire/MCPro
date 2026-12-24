@@ -44,7 +44,18 @@ def {nome}(consulta: str) -> dict:
     """consulta: um comando SELECT, no formato do SQLite."""
     return peca_banco.consultar(ALVO, consulta)
 ''',
+    "pedir": '''
+@servidor.tool(description={descricao})
+def {nome}(caminho: str = "", parametros: dict | None = None) -> dict:
+    """caminho: o que vem depois do endereço liberado. parametros: o que vai depois do '?'."""
+    return peca_api.pedir(ALVO, caminho, parametros)
+''',
 }
+
+# De qual arquivo de pecas/ sai cada módulo do servidor
+ORIGENS = {"peca_pasta": "pasta", "peca_banco": "banco", "peca_ocr": "peca_ocr", "peca_imagem": "imagem",
+           "peca_audio": "peca_audio", "peca_formatos": "peca_formatos", "peca_api": "api"}
+ENDERECOS = ("api",)      # tipos que falam com um endereço, não com o computador
 
 
 def modulo(desenho: dict) -> str:
@@ -55,14 +66,14 @@ def codigo_do_servidor(desenho: dict) -> str:
     codigo = [
         "# Servidor MCP criado pelo MCPro. Só LÊ o que está em ALVO.",
         "# Não grava, não apaga e não envia nada.",
-        "from pathlib import Path",
-        "",
+        *([] if desenho["tipo"] in ENDERECOS else ["from pathlib import Path", ""]),
         "from fastmcp import FastMCP",
         *(["from fastmcp.utilities.types import Image"] if desenho["tipo"] == "pasta" else []),
         "",
         *[f"import {peca}" for peca in modulos(desenho) if peca not in ("peca_ocr", "peca_audio", "peca_formatos")],
         "",
-        f"ALVO = Path({desenho['caminho']!r})",
+        (f"ALVO = {desenho['caminho']!r}" if desenho["tipo"] in ENDERECOS
+         else f"ALVO = Path({desenho['caminho']!r})"),
         f"servidor = FastMCP({desenho['nome_servidor']!r})",
         "",
     ]
@@ -93,10 +104,8 @@ def gerar(desenho: dict, destino: Path) -> Path:
     destino.mkdir(parents=True, exist_ok=True)
     servidor = destino / "server.py"
     servidor.write_text(codigo_do_servidor(desenho), encoding="utf-8")
-    origens = {"peca_pasta": "pasta", "peca_banco": "banco", "peca_ocr": "peca_ocr", "peca_imagem": "imagem",
-               "peca_audio": "peca_audio", "peca_formatos": "peca_formatos"}
     for peca in modulos(desenho):
-        shutil.copyfile(PECAS / f"{origens[peca]}.py", destino / f"{peca}.py")
+        shutil.copyfile(PECAS / f"{ORIGENS[peca]}.py", destino / f"{peca}.py")
     return servidor
 
 

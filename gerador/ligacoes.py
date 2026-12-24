@@ -37,12 +37,12 @@ def conferir(raiz: Path, nome) -> dict:
     try:
         limpo = desenho.validar(guardado)
     except ValueError as erro:
-        o_que = "O banco de dados" if guardado["tipo"] == "banco" else "A pasta"
+        o_que = {"banco": "O banco de dados", "api": "A API"}.get(guardado["tipo"], "A pasta")
         return {"certo": False, "precisa_caminho": True,
                 "problema": f"{o_que} não está mais em {guardado['caminho']}, ou mudou. {erro}"}
 
     esperado = construtor.codigo_do_servidor(limpo)
-    peca = construtor.PECAS / f"{limpo['tipo']}.py"
+    peca = construtor.PECAS / f"{construtor.ORIGENS[construtor.modulo(limpo)]}.py"
     copia = pasta / f"{construtor.modulo(limpo)}.py"
     try:
         igual = ((pasta / "server.py").read_text(encoding="utf-8") == esperado
