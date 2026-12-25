@@ -57,6 +57,8 @@ MCPro writes the server, tests it and packages it in the folder `MCPro - meus se
 
 Everything you create **only reads**. It does not send, edit or delete.
 
+When you ask for an **API** or **website** connection, MCPro first checks the free, public [Alexandria](https://github.com/gazzire/Alexandria-Biblioteca) catalog (one network request, no key) for an already built MCP for that service. If it finds one, it tells you instead of building a new one — you choose to use that one or build your own anyway.
+
 ## What it reads
 
 | Source | Details |

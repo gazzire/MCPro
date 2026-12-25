@@ -51,6 +51,8 @@ O MCPro escreve o servidor, testa e empacota na pasta `MCPro - meus servidores`.
 
 Tudo o que você criar **só lê**. Não envia, não altera e não apaga.
 
+Quando você pede uma conexão de **API** ou **site**, o MCPro primeiro confere o catálogo gratuito e público da [Alexandria](https://github.com/gazzire/Alexandria-Biblioteca) (um pedido de rede, sem chave) por um MCP já pronto para aquele serviço. Se achar, avisa em vez de construir um novo — você escolhe usar aquele ou criar o seu mesmo assim.
+
 ## O que ele lê
 
 | Fonte | Detalhes |
